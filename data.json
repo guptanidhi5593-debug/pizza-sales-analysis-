@@ -1,0 +1,4130 @@
+{
+  "project_info": {
+    "title": "Pizza Sales Data Analysis",
+    "generated_at": "2026-12-06T13:57:32",
+    "notebook": "analysis.ipynb",
+    "source_dataframe": "main_df (merge of orders, order_details, pizzas, pizza_types)",
+    "cleaned_dataframe": "cleaned_df",
+    "rows_raw": 48620,
+    "rows_cleaned": 48620,
+    "columns_resolved": {
+      "order_details_id": "order_details_id",
+      "order_id": "order_id",
+      "pizza_id": "pizza_id",
+      "quantity": "quantity",
+      "price": "price",
+      "date": "date",
+      "time": "time",
+      "pizza_type_id": "pizza_type_id",
+      "product": "name",
+      "category": "category",
+      "size": "size"
+    },
+    "libraries": {
+      "pandas": "2.3.3",
+      "numpy": "2.3.5",
+      "scipy": "1.16.3",
+      "statsmodels": "0.14.5",
+      "scikit-learn": "1.7.2"
+    },
+    "notes": [
+      "No cost/profit column in the data: all analysis is revenue-based, not profit.",
+      "Revenue = quantity x unit price.",
+      "Outliers are flagged, not removed."
+    ]
+  },
+  "data_quality": {
+    "before": {
+      "rows": 48620,
+      "columns": 12,
+      "missing_cells": 0,
+      "rows_with_any_missing": 0,
+      "missing_by_column": {},
+      "duplicate_rows": 0,
+      "non_numeric_quantity": 0,
+      "non_numeric_price": 0,
+      "invalid_quantity_le_0": 0,
+      "invalid_price_le_0": 0,
+      "unparseable_dates": 0,
+      "memory_mb": 26.23,
+      "duplicate_order_detail_ids": 0
+    },
+    "after": {
+      "rows": 48620,
+      "columns": 26,
+      "missing_cells": 0,
+      "rows_with_any_missing": 0,
+      "missing_by_column": {},
+      "duplicate_rows": 0,
+      "non_numeric_quantity": 0,
+      "non_numeric_price": 0,
+      "invalid_quantity_le_0": 0,
+      "invalid_price_le_0": 0,
+      "unparseable_dates": 0,
+      "memory_mb": 34.96,
+      "duplicate_order_detail_ids": 0
+    },
+    "cleaning_steps": [
+      {
+        "step": "trim_text",
+        "detail": "Stripped whitespace in 8 text columns",
+        "rows_affected": 0
+      },
+      {
+        "step": "fix_dtype",
+        "detail": "'quantity' converted to numeric; 0 non-numeric values became NaN",
+        "rows_affected": 0
+      },
+      {
+        "step": "fix_dtype",
+        "detail": "'price' converted to numeric; 0 non-numeric values became NaN",
+        "rows_affected": 0
+      },
+      {
+        "step": "fix_dtype",
+        "detail": "'date' converted to datetime (dayfirst=False); 0 missing/unparseable",
+        "rows_affected": 0
+      },
+      {
+        "step": "fix_dtype",
+        "detail": "'time' parsed as time of day; 0 missing/unparseable",
+        "rows_affected": 0
+      },
+      {
+        "step": "missing_critical",
+        "detail": "Dropped rows missing any of ['order_id', 'quantity', 'price', 'name'] (revenue cannot be computed)",
+        "rows_affected": 0
+      },
+      {
+        "step": "missing_categorical",
+        "detail": "'category': 0 missing values filled with 'Unknown'",
+        "rows_affected": 0
+      },
+      {
+        "step": "missing_categorical",
+        "detail": "'size': 0 missing values filled with 'Unknown'",
+        "rows_affected": 0
+      },
+      {
+        "step": "missing_dates",
+        "detail": "Rows with a missing date are kept (still valid sales); date features stay empty for them",
+        "rows_affected": 0
+      },
+      {
+        "step": "duplicates_full_row",
+        "detail": "Removed fully identical rows",
+        "rows_affected": 0
+      },
+      {
+        "step": "duplicates_id",
+        "detail": "Removed repeated 'order_details_id' (unique line id)",
+        "rows_affected": 0
+      },
+      {
+        "step": "invalid_values",
+        "detail": "Removed rows with quantity <= 0, price <= 0 or non-finite values",
+        "rows_affected": 0
+      },
+      {
+        "step": "quantity_check",
+        "detail": "Non-integer quantities (kept, only reported)",
+        "rows_affected": 0
+      },
+      {
+        "step": "derived_columns",
+        "detail": "Created: ['revenue', 'order_date', 'year', 'month', 'month_name', 'order_month', 'day', 'day_of_week', 'weekday_name', 'is_weekend', 'hour', 'order_datetime']",
+        "rows_affected": 0
+      },
+      {
+        "step": "outliers",
+        "detail": "Flagged (not removed): 35 revenue and 24 quantity outliers",
+        "rows_affected": 35
+      }
+    ],
+    "outlier_handling": {
+      "method": "Tukey upper fence on order-line values (flag only, no deletion)",
+      "revenue": {
+        "fence": 43.75,
+        "rule": "Q3 + 3 x IQR",
+        "flagged_rows": 35,
+        "flagged_revenue_share_pct": 0.22250139250596723
+      },
+      "quantity": {
+        "fence": 2.0,
+        "rule": "99.9th percentile (IQR was 0)",
+        "flagged_rows": 24,
+        "max_quantity": 4.0
+      },
+      "treatment": "Flagged and retained: large orders are valid sales; flags let later analysis include/exclude them."
+    }
+  },
+  "overall_statistics": {
+    "total_revenue": 817860.0499999999,
+    "total_quantity": 49574,
+    "total_orders": 21350,
+    "unique_products": 32,
+    "average_order_value": 38.30726229508196,
+    "average_items_per_order": 2.321967213114754,
+    "average_unit_price": 16.494132044426163,
+    "date_range": {
+      "start": "2015-01-01T00:00:00",
+      "end": "2015-12-31T00:00:00"
+    }
+  },
+  "sales_analysis": {
+    "monthly": [
+      {
+        "order_month": "2015-01",
+        "total_quantity": 4232,
+        "total_revenue": 69793.3,
+        "line_items": 4156,
+        "orders": 1845,
+        "revenue_share_pct": 8.53364826904065,
+        "revenue_mom_growth_pct": null
+      },
+      {
+        "order_month": "2015-02",
+        "total_quantity": 3961,
+        "total_revenue": 65159.6,
+        "line_items": 3892,
+        "orders": 1685,
+        "revenue_share_pct": 7.9670843440757375,
+        "revenue_mom_growth_pct": -6.639175966747535
+      },
+      {
+        "order_month": "2015-03",
+        "total_quantity": 4261,
+        "total_revenue": 70397.1,
+        "line_items": 4186,
+        "orders": 1840,
+        "revenue_share_pct": 8.60747508085277,
+        "revenue_mom_growth_pct": 8.03795603410704
+      },
+      {
+        "order_month": "2015-04",
+        "total_quantity": 4151,
+        "total_revenue": 68736.8,
+        "line_items": 4067,
+        "orders": 1799,
+        "revenue_share_pct": 8.404469688915603,
+        "revenue_mom_growth_pct": -2.358477835024453
+      },
+      {
+        "order_month": "2015-05",
+        "total_quantity": 4328,
+        "total_revenue": 71402.75,
+        "line_items": 4239,
+        "orders": 1853,
+        "revenue_share_pct": 8.730436215829346,
+        "revenue_mom_growth_pct": 3.878490124649381
+      },
+      {
+        "order_month": "2015-06",
+        "total_quantity": 4107,
+        "total_revenue": 68230.2,
+        "line_items": 4025,
+        "orders": 1773,
+        "revenue_share_pct": 8.342527551015603,
+        "revenue_mom_growth_pct": -4.443176208199273
+      },
+      {
+        "order_month": "2015-07",
+        "total_quantity": 4392,
+        "total_revenue": 72557.9,
+        "line_items": 4301,
+        "orders": 1935,
+        "revenue_share_pct": 8.871676761812731,
+        "revenue_mom_growth_pct": 6.342792487783999
+      },
+      {
+        "order_month": "2015-08",
+        "total_quantity": 4168,
+        "total_revenue": 68278.25,
+        "line_items": 4094,
+        "orders": 1841,
+        "revenue_share_pct": 8.348402639302408,
+        "revenue_mom_growth_pct": -5.898255048726597
+      },
+      {
+        "order_month": "2015-09",
+        "total_quantity": 3890,
+        "total_revenue": 64180.05,
+        "line_items": 3819,
+        "orders": 1661,
+        "revenue_share_pct": 7.847314464131118,
+        "revenue_mom_growth_pct": -6.002204215837392
+      },
+      {
+        "order_month": "2015-10",
+        "total_quantity": 3883,
+        "total_revenue": 64027.6,
+        "line_items": 3797,
+        "orders": 1646,
+        "revenue_share_pct": 7.8286743557164815,
+        "revenue_mom_growth_pct": -0.2375348725967119
+      },
+      {
+        "order_month": "2015-11",
+        "total_quantity": 4266,
+        "total_revenue": 70395.35,
+        "line_items": 4185,
+        "orders": 1792,
+        "revenue_share_pct": 8.607261107814228,
+        "revenue_mom_growth_pct": 9.945320455553563
+      },
+      {
+        "order_month": "2015-12",
+        "total_quantity": 3935,
+        "total_revenue": 64701.15,
+        "line_items": 3859,
+        "orders": 1680,
+        "revenue_share_pct": 7.911029521493316,
+        "revenue_mom_growth_pct": -8.088886552876007
+      }
+    ],
+    "daily": [
+      {
+        "order_date": "2015-01-01T00:00:00",
+        "total_revenue": 2713.85,
+        "total_quantity": 162,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-01-02T00:00:00",
+        "total_revenue": 2731.9,
+        "total_quantity": 165,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-01-03T00:00:00",
+        "total_revenue": 2662.4,
+        "total_quantity": 158,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-01-04T00:00:00",
+        "total_revenue": 1755.45,
+        "total_quantity": 106,
+        "orders": 52
+      },
+      {
+        "order_date": "2015-01-05T00:00:00",
+        "total_revenue": 2065.95,
+        "total_quantity": 125,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-01-06T00:00:00",
+        "total_revenue": 2428.95,
+        "total_quantity": 147,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-01-07T00:00:00",
+        "total_revenue": 2202.2,
+        "total_quantity": 138,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-01-08T00:00:00",
+        "total_revenue": 2838.35,
+        "total_quantity": 173,
+        "orders": 72
+      },
+      {
+        "order_date": "2015-01-09T00:00:00",
+        "total_revenue": 2127.35,
+        "total_quantity": 127,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-01-10T00:00:00",
+        "total_revenue": 2463.95,
+        "total_quantity": 146,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-01-11T00:00:00",
+        "total_revenue": 1872.3,
+        "total_quantity": 116,
+        "orders": 52
+      },
+      {
+        "order_date": "2015-01-12T00:00:00",
+        "total_revenue": 1919.05,
+        "total_quantity": 119,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-01-13T00:00:00",
+        "total_revenue": 2049.6,
+        "total_quantity": 120,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-01-14T00:00:00",
+        "total_revenue": 2527.4,
+        "total_quantity": 150,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-01-15T00:00:00",
+        "total_revenue": 1984.8,
+        "total_quantity": 123,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-01-16T00:00:00",
+        "total_revenue": 2594.15,
+        "total_quantity": 158,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-01-17T00:00:00",
+        "total_revenue": 2064.1,
+        "total_quantity": 125,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-01-18T00:00:00",
+        "total_revenue": 1976.85,
+        "total_quantity": 122,
+        "orders": 51
+      },
+      {
+        "order_date": "2015-01-19T00:00:00",
+        "total_revenue": 2387.15,
+        "total_quantity": 142,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-01-20T00:00:00",
+        "total_revenue": 2397.9,
+        "total_quantity": 143,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-01-21T00:00:00",
+        "total_revenue": 2040.55,
+        "total_quantity": 129,
+        "orders": 51
+      },
+      {
+        "order_date": "2015-01-22T00:00:00",
+        "total_revenue": 2496.7,
+        "total_quantity": 158,
+        "orders": 68
+      },
+      {
+        "order_date": "2015-01-23T00:00:00",
+        "total_revenue": 2423.7,
+        "total_quantity": 152,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-01-24T00:00:00",
+        "total_revenue": 2289.25,
+        "total_quantity": 142,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-01-25T00:00:00",
+        "total_revenue": 1617.55,
+        "total_quantity": 102,
+        "orders": 44
+      },
+      {
+        "order_date": "2015-01-26T00:00:00",
+        "total_revenue": 1884.4,
+        "total_quantity": 113,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-01-27T00:00:00",
+        "total_revenue": 2528.05,
+        "total_quantity": 151,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-01-28T00:00:00",
+        "total_revenue": 2016.0,
+        "total_quantity": 118,
+        "orders": 51
+      },
+      {
+        "order_date": "2015-01-29T00:00:00",
+        "total_revenue": 2045.3,
+        "total_quantity": 119,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-01-30T00:00:00",
+        "total_revenue": 2270.3,
+        "total_quantity": 138,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-01-31T00:00:00",
+        "total_revenue": 2417.85,
+        "total_quantity": 145,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-02-01T00:00:00",
+        "total_revenue": 3189.2,
+        "total_quantity": 191,
+        "orders": 87
+      },
+      {
+        "order_date": "2015-02-02T00:00:00",
+        "total_revenue": 2328.6,
+        "total_quantity": 145,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-02-03T00:00:00",
+        "total_revenue": 2614.8,
+        "total_quantity": 159,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-02-04T00:00:00",
+        "total_revenue": 2233.9,
+        "total_quantity": 138,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-02-05T00:00:00",
+        "total_revenue": 2215.8,
+        "total_quantity": 133,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-02-06T00:00:00",
+        "total_revenue": 2509.95,
+        "total_quantity": 153,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-02-07T00:00:00",
+        "total_revenue": 2237.65,
+        "total_quantity": 136,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-02-08T00:00:00",
+        "total_revenue": 2035.0,
+        "total_quantity": 124,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-02-09T00:00:00",
+        "total_revenue": 2195.35,
+        "total_quantity": 136,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-02-10T00:00:00",
+        "total_revenue": 2056.5,
+        "total_quantity": 124,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-02-11T00:00:00",
+        "total_revenue": 2460.0,
+        "total_quantity": 155,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-02-12T00:00:00",
+        "total_revenue": 2158.8,
+        "total_quantity": 130,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-02-13T00:00:00",
+        "total_revenue": 2754.5,
+        "total_quantity": 163,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-02-14T00:00:00",
+        "total_revenue": 2319.15,
+        "total_quantity": 140,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-02-15T00:00:00",
+        "total_revenue": 2141.25,
+        "total_quantity": 128,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-02-16T00:00:00",
+        "total_revenue": 1968.8,
+        "total_quantity": 119,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-02-17T00:00:00",
+        "total_revenue": 2121.9,
+        "total_quantity": 129,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-02-18T00:00:00",
+        "total_revenue": 2642.85,
+        "total_quantity": 163,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-02-19T00:00:00",
+        "total_revenue": 2030.25,
+        "total_quantity": 123,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-02-20T00:00:00",
+        "total_revenue": 2891.15,
+        "total_quantity": 175,
+        "orders": 73
+      },
+      {
+        "order_date": "2015-02-21T00:00:00",
+        "total_revenue": 2111.0,
+        "total_quantity": 127,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-02-22T00:00:00",
+        "total_revenue": 1579.95,
+        "total_quantity": 97,
+        "orders": 37
+      },
+      {
+        "order_date": "2015-02-23T00:00:00",
+        "total_revenue": 2168.55,
+        "total_quantity": 128,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-02-24T00:00:00",
+        "total_revenue": 2194.55,
+        "total_quantity": 134,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-02-25T00:00:00",
+        "total_revenue": 2341.3,
+        "total_quantity": 144,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-02-26T00:00:00",
+        "total_revenue": 2261.3,
+        "total_quantity": 140,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-02-27T00:00:00",
+        "total_revenue": 2857.95,
+        "total_quantity": 173,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-02-28T00:00:00",
+        "total_revenue": 2539.6,
+        "total_quantity": 154,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-03-01T00:00:00",
+        "total_revenue": 1598.55,
+        "total_quantity": 99,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-03-02T00:00:00",
+        "total_revenue": 2379.05,
+        "total_quantity": 139,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-03-03T00:00:00",
+        "total_revenue": 2287.9,
+        "total_quantity": 137,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-03-04T00:00:00",
+        "total_revenue": 2444.3,
+        "total_quantity": 147,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-03-05T00:00:00",
+        "total_revenue": 2350.65,
+        "total_quantity": 142,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-03-06T00:00:00",
+        "total_revenue": 2513.95,
+        "total_quantity": 152,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-03-07T00:00:00",
+        "total_revenue": 2400.45,
+        "total_quantity": 144,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-03-08T00:00:00",
+        "total_revenue": 2188.15,
+        "total_quantity": 135,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-03-09T00:00:00",
+        "total_revenue": 2334.55,
+        "total_quantity": 138,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-03-10T00:00:00",
+        "total_revenue": 2388.7,
+        "total_quantity": 144,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-03-11T00:00:00",
+        "total_revenue": 2207.7,
+        "total_quantity": 134,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-03-12T00:00:00",
+        "total_revenue": 1994.9,
+        "total_quantity": 119,
+        "orders": 51
+      },
+      {
+        "order_date": "2015-03-13T00:00:00",
+        "total_revenue": 2786.65,
+        "total_quantity": 176,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-03-14T00:00:00",
+        "total_revenue": 2039.45,
+        "total_quantity": 123,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-03-15T00:00:00",
+        "total_revenue": 2068.6,
+        "total_quantity": 131,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-03-16T00:00:00",
+        "total_revenue": 2295.05,
+        "total_quantity": 141,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-03-17T00:00:00",
+        "total_revenue": 2965.3,
+        "total_quantity": 179,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-03-18T00:00:00",
+        "total_revenue": 2075.4,
+        "total_quantity": 123,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-03-19T00:00:00",
+        "total_revenue": 2388.6,
+        "total_quantity": 144,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-03-20T00:00:00",
+        "total_revenue": 2461.25,
+        "total_quantity": 149,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-03-21T00:00:00",
+        "total_revenue": 2267.4,
+        "total_quantity": 136,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-03-22T00:00:00",
+        "total_revenue": 1259.25,
+        "total_quantity": 77,
+        "orders": 37
+      },
+      {
+        "order_date": "2015-03-23T00:00:00",
+        "total_revenue": 2232.55,
+        "total_quantity": 135,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-03-24T00:00:00",
+        "total_revenue": 2162.3,
+        "total_quantity": 130,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-03-25T00:00:00",
+        "total_revenue": 1927.75,
+        "total_quantity": 115,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-03-26T00:00:00",
+        "total_revenue": 2215.5,
+        "total_quantity": 136,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-03-27T00:00:00",
+        "total_revenue": 2744.8,
+        "total_quantity": 167,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-03-28T00:00:00",
+        "total_revenue": 2252.1,
+        "total_quantity": 139,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-03-29T00:00:00",
+        "total_revenue": 2154.25,
+        "total_quantity": 132,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-03-30T00:00:00",
+        "total_revenue": 2255.45,
+        "total_quantity": 137,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-03-31T00:00:00",
+        "total_revenue": 2756.6,
+        "total_quantity": 161,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-04-01T00:00:00",
+        "total_revenue": 2176.85,
+        "total_quantity": 135,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-04-02T00:00:00",
+        "total_revenue": 2547.15,
+        "total_quantity": 150,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-04-03T00:00:00",
+        "total_revenue": 2538.2,
+        "total_quantity": 155,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-04-04T00:00:00",
+        "total_revenue": 2767.55,
+        "total_quantity": 170,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-04-05T00:00:00",
+        "total_revenue": 1909.85,
+        "total_quantity": 117,
+        "orders": 50
+      },
+      {
+        "order_date": "2015-04-06T00:00:00",
+        "total_revenue": 2622.35,
+        "total_quantity": 157,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-04-07T00:00:00",
+        "total_revenue": 2234.25,
+        "total_quantity": 138,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-04-08T00:00:00",
+        "total_revenue": 2293.95,
+        "total_quantity": 136,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-04-09T00:00:00",
+        "total_revenue": 2047.3,
+        "total_quantity": 122,
+        "orders": 52
+      },
+      {
+        "order_date": "2015-04-10T00:00:00",
+        "total_revenue": 2424.95,
+        "total_quantity": 142,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-04-11T00:00:00",
+        "total_revenue": 2543.75,
+        "total_quantity": 153,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-04-12T00:00:00",
+        "total_revenue": 1994.3,
+        "total_quantity": 120,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-04-13T00:00:00",
+        "total_revenue": 2496.2,
+        "total_quantity": 144,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-04-14T00:00:00",
+        "total_revenue": 2505.7,
+        "total_quantity": 146,
+        "orders": 50
+      },
+      {
+        "order_date": "2015-04-15T00:00:00",
+        "total_revenue": 2578.85,
+        "total_quantity": 158,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-04-16T00:00:00",
+        "total_revenue": 2017.95,
+        "total_quantity": 126,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-04-17T00:00:00",
+        "total_revenue": 2675.65,
+        "total_quantity": 161,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-04-18T00:00:00",
+        "total_revenue": 2286.2,
+        "total_quantity": 137,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-04-19T00:00:00",
+        "total_revenue": 1527.95,
+        "total_quantity": 95,
+        "orders": 50
+      },
+      {
+        "order_date": "2015-04-20T00:00:00",
+        "total_revenue": 2459.45,
+        "total_quantity": 151,
+        "orders": 70
+      },
+      {
+        "order_date": "2015-04-21T00:00:00",
+        "total_revenue": 2213.15,
+        "total_quantity": 134,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-04-22T00:00:00",
+        "total_revenue": 2193.45,
+        "total_quantity": 134,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-04-23T00:00:00",
+        "total_revenue": 2426.15,
+        "total_quantity": 144,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-04-24T00:00:00",
+        "total_revenue": 2979.2,
+        "total_quantity": 175,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-04-25T00:00:00",
+        "total_revenue": 2089.2,
+        "total_quantity": 126,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-04-26T00:00:00",
+        "total_revenue": 1767.4,
+        "total_quantity": 111,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-04-27T00:00:00",
+        "total_revenue": 2180.8,
+        "total_quantity": 133,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-04-28T00:00:00",
+        "total_revenue": 1742.8,
+        "total_quantity": 107,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-04-29T00:00:00",
+        "total_revenue": 1828.75,
+        "total_quantity": 111,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-04-30T00:00:00",
+        "total_revenue": 2667.5,
+        "total_quantity": 163,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-05-01T00:00:00",
+        "total_revenue": 2571.95,
+        "total_quantity": 154,
+        "orders": 75
+      },
+      {
+        "order_date": "2015-05-02T00:00:00",
+        "total_revenue": 2400.2,
+        "total_quantity": 152,
+        "orders": 68
+      },
+      {
+        "order_date": "2015-05-03T00:00:00",
+        "total_revenue": 1832.25,
+        "total_quantity": 114,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-05-04T00:00:00",
+        "total_revenue": 2288.9,
+        "total_quantity": 141,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-05-05T00:00:00",
+        "total_revenue": 1713.6,
+        "total_quantity": 107,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-05-06T00:00:00",
+        "total_revenue": 2309.8,
+        "total_quantity": 140,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-05-07T00:00:00",
+        "total_revenue": 2228.85,
+        "total_quantity": 131,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-05-08T00:00:00",
+        "total_revenue": 3052.3,
+        "total_quantity": 181,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-05-09T00:00:00",
+        "total_revenue": 2368.4,
+        "total_quantity": 144,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-05-10T00:00:00",
+        "total_revenue": 2288.35,
+        "total_quantity": 141,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-05-11T00:00:00",
+        "total_revenue": 2388.05,
+        "total_quantity": 144,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-05-12T00:00:00",
+        "total_revenue": 2299.7,
+        "total_quantity": 142,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-05-13T00:00:00",
+        "total_revenue": 2261.8,
+        "total_quantity": 137,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-05-14T00:00:00",
+        "total_revenue": 2694.5,
+        "total_quantity": 164,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-05-15T00:00:00",
+        "total_revenue": 3386.15,
+        "total_quantity": 208,
+        "orders": 94
+      },
+      {
+        "order_date": "2015-05-16T00:00:00",
+        "total_revenue": 2281.1,
+        "total_quantity": 142,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-05-17T00:00:00",
+        "total_revenue": 1828.4,
+        "total_quantity": 109,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-05-18T00:00:00",
+        "total_revenue": 2209.65,
+        "total_quantity": 134,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-05-19T00:00:00",
+        "total_revenue": 1987.0,
+        "total_quantity": 119,
+        "orders": 46
+      },
+      {
+        "order_date": "2015-05-20T00:00:00",
+        "total_revenue": 2373.0,
+        "total_quantity": 141,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-05-21T00:00:00",
+        "total_revenue": 2062.55,
+        "total_quantity": 123,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-05-22T00:00:00",
+        "total_revenue": 2635.1,
+        "total_quantity": 154,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-05-23T00:00:00",
+        "total_revenue": 2444.15,
+        "total_quantity": 148,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-05-24T00:00:00",
+        "total_revenue": 2196.95,
+        "total_quantity": 134,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-05-25T00:00:00",
+        "total_revenue": 2104.4,
+        "total_quantity": 125,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-05-26T00:00:00",
+        "total_revenue": 1876.45,
+        "total_quantity": 115,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-05-27T00:00:00",
+        "total_revenue": 2097.0,
+        "total_quantity": 124,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-05-28T00:00:00",
+        "total_revenue": 2016.4,
+        "total_quantity": 121,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-05-29T00:00:00",
+        "total_revenue": 3001.2,
+        "total_quantity": 181,
+        "orders": 68
+      },
+      {
+        "order_date": "2015-05-30T00:00:00",
+        "total_revenue": 2486.95,
+        "total_quantity": 150,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-05-31T00:00:00",
+        "total_revenue": 1717.65,
+        "total_quantity": 108,
+        "orders": 50
+      },
+      {
+        "order_date": "2015-06-01T00:00:00",
+        "total_revenue": 3067.75,
+        "total_quantity": 184,
+        "orders": 72
+      },
+      {
+        "order_date": "2015-06-02T00:00:00",
+        "total_revenue": 2449.95,
+        "total_quantity": 147,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-06-03T00:00:00",
+        "total_revenue": 1907.05,
+        "total_quantity": 113,
+        "orders": 51
+      },
+      {
+        "order_date": "2015-06-04T00:00:00",
+        "total_revenue": 2283.6,
+        "total_quantity": 141,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-06-05T00:00:00",
+        "total_revenue": 2700.15,
+        "total_quantity": 159,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-06-06T00:00:00",
+        "total_revenue": 2280.95,
+        "total_quantity": 136,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-06-07T00:00:00",
+        "total_revenue": 1960.75,
+        "total_quantity": 117,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-06-08T00:00:00",
+        "total_revenue": 2264.95,
+        "total_quantity": 136,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-06-09T00:00:00",
+        "total_revenue": 2442.55,
+        "total_quantity": 147,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-06-10T00:00:00",
+        "total_revenue": 2019.4,
+        "total_quantity": 124,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-06-11T00:00:00",
+        "total_revenue": 2650.5,
+        "total_quantity": 158,
+        "orders": 68
+      },
+      {
+        "order_date": "2015-06-12T00:00:00",
+        "total_revenue": 2138.6,
+        "total_quantity": 131,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-06-13T00:00:00",
+        "total_revenue": 2508.9,
+        "total_quantity": 153,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-06-14T00:00:00",
+        "total_revenue": 1859.0,
+        "total_quantity": 113,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-06-15T00:00:00",
+        "total_revenue": 2595.6,
+        "total_quantity": 152,
+        "orders": 73
+      },
+      {
+        "order_date": "2015-06-16T00:00:00",
+        "total_revenue": 1898.3,
+        "total_quantity": 116,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-06-17T00:00:00",
+        "total_revenue": 2137.1,
+        "total_quantity": 126,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-06-18T00:00:00",
+        "total_revenue": 1984.5,
+        "total_quantity": 116,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-06-19T00:00:00",
+        "total_revenue": 2793.45,
+        "total_quantity": 167,
+        "orders": 74
+      },
+      {
+        "order_date": "2015-06-20T00:00:00",
+        "total_revenue": 2060.6,
+        "total_quantity": 128,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-06-21T00:00:00",
+        "total_revenue": 1925.2,
+        "total_quantity": 115,
+        "orders": 51
+      },
+      {
+        "order_date": "2015-06-22T00:00:00",
+        "total_revenue": 2319.3,
+        "total_quantity": 140,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-06-23T00:00:00",
+        "total_revenue": 2042.75,
+        "total_quantity": 124,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-06-24T00:00:00",
+        "total_revenue": 2327.5,
+        "total_quantity": 137,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-06-25T00:00:00",
+        "total_revenue": 2399.15,
+        "total_quantity": 148,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-06-26T00:00:00",
+        "total_revenue": 2745.5,
+        "total_quantity": 163,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-06-27T00:00:00",
+        "total_revenue": 2812.9,
+        "total_quantity": 173,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-06-28T00:00:00",
+        "total_revenue": 1569.7,
+        "total_quantity": 95,
+        "orders": 45
+      },
+      {
+        "order_date": "2015-06-29T00:00:00",
+        "total_revenue": 1873.6,
+        "total_quantity": 118,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-06-30T00:00:00",
+        "total_revenue": 2210.95,
+        "total_quantity": 130,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-07-01T00:00:00",
+        "total_revenue": 2231.5,
+        "total_quantity": 137,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-07-02T00:00:00",
+        "total_revenue": 2294.8,
+        "total_quantity": 138,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-07-03T00:00:00",
+        "total_revenue": 3443.0,
+        "total_quantity": 213,
+        "orders": 93
+      },
+      {
+        "order_date": "2015-07-04T00:00:00",
+        "total_revenue": 3864.2,
+        "total_quantity": 234,
+        "orders": 105
+      },
+      {
+        "order_date": "2015-07-05T00:00:00",
+        "total_revenue": 1591.45,
+        "total_quantity": 96,
+        "orders": 41
+      },
+      {
+        "order_date": "2015-07-06T00:00:00",
+        "total_revenue": 2116.9,
+        "total_quantity": 130,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-07-07T00:00:00",
+        "total_revenue": 2374.4,
+        "total_quantity": 142,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-07-08T00:00:00",
+        "total_revenue": 2396.05,
+        "total_quantity": 142,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-07-09T00:00:00",
+        "total_revenue": 2297.75,
+        "total_quantity": 135,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-07-10T00:00:00",
+        "total_revenue": 2432.4,
+        "total_quantity": 148,
+        "orders": 71
+      },
+      {
+        "order_date": "2015-07-11T00:00:00",
+        "total_revenue": 2085.55,
+        "total_quantity": 125,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-07-12T00:00:00",
+        "total_revenue": 2185.65,
+        "total_quantity": 128,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-07-13T00:00:00",
+        "total_revenue": 2059.5,
+        "total_quantity": 124,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-07-14T00:00:00",
+        "total_revenue": 1956.5,
+        "total_quantity": 119,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-07-15T00:00:00",
+        "total_revenue": 2501.8,
+        "total_quantity": 154,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-07-16T00:00:00",
+        "total_revenue": 2463.9,
+        "total_quantity": 146,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-07-17T00:00:00",
+        "total_revenue": 3131.65,
+        "total_quantity": 187,
+        "orders": 82
+      },
+      {
+        "order_date": "2015-07-18T00:00:00",
+        "total_revenue": 2122.2,
+        "total_quantity": 130,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-07-19T00:00:00",
+        "total_revenue": 2022.7,
+        "total_quantity": 121,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-07-20T00:00:00",
+        "total_revenue": 2501.0,
+        "total_quantity": 149,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-07-21T00:00:00",
+        "total_revenue": 2030.85,
+        "total_quantity": 119,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-07-22T00:00:00",
+        "total_revenue": 2292.1,
+        "total_quantity": 137,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-07-23T00:00:00",
+        "total_revenue": 2214.5,
+        "total_quantity": 137,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-07-24T00:00:00",
+        "total_revenue": 3204.4,
+        "total_quantity": 196,
+        "orders": 75
+      },
+      {
+        "order_date": "2015-07-25T00:00:00",
+        "total_revenue": 2237.25,
+        "total_quantity": 135,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-07-26T00:00:00",
+        "total_revenue": 1871.55,
+        "total_quantity": 112,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-07-27T00:00:00",
+        "total_revenue": 2172.0,
+        "total_quantity": 129,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-07-28T00:00:00",
+        "total_revenue": 2094.55,
+        "total_quantity": 132,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-07-29T00:00:00",
+        "total_revenue": 1923.25,
+        "total_quantity": 116,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-07-30T00:00:00",
+        "total_revenue": 2349.15,
+        "total_quantity": 149,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-07-31T00:00:00",
+        "total_revenue": 2095.4,
+        "total_quantity": 132,
+        "orders": 68
+      },
+      {
+        "order_date": "2015-08-01T00:00:00",
+        "total_revenue": 2440.55,
+        "total_quantity": 154,
+        "orders": 74
+      },
+      {
+        "order_date": "2015-08-02T00:00:00",
+        "total_revenue": 1910.15,
+        "total_quantity": 114,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-08-03T00:00:00",
+        "total_revenue": 1982.25,
+        "total_quantity": 117,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-08-04T00:00:00",
+        "total_revenue": 2090.15,
+        "total_quantity": 122,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-08-05T00:00:00",
+        "total_revenue": 2094.85,
+        "total_quantity": 130,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-08-06T00:00:00",
+        "total_revenue": 2099.25,
+        "total_quantity": 132,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-08-07T00:00:00",
+        "total_revenue": 2626.4,
+        "total_quantity": 161,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-08-08T00:00:00",
+        "total_revenue": 2716.4,
+        "total_quantity": 167,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-08-09T00:00:00",
+        "total_revenue": 2002.65,
+        "total_quantity": 126,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-08-10T00:00:00",
+        "total_revenue": 2139.45,
+        "total_quantity": 125,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-08-11T00:00:00",
+        "total_revenue": 2290.0,
+        "total_quantity": 137,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-08-12T00:00:00",
+        "total_revenue": 2365.75,
+        "total_quantity": 144,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-08-13T00:00:00",
+        "total_revenue": 2074.15,
+        "total_quantity": 132,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-08-14T00:00:00",
+        "total_revenue": 3016.6,
+        "total_quantity": 188,
+        "orders": 81
+      },
+      {
+        "order_date": "2015-08-15T00:00:00",
+        "total_revenue": 2252.35,
+        "total_quantity": 140,
+        "orders": 72
+      },
+      {
+        "order_date": "2015-08-16T00:00:00",
+        "total_revenue": 2139.3,
+        "total_quantity": 128,
+        "orders": 50
+      },
+      {
+        "order_date": "2015-08-17T00:00:00",
+        "total_revenue": 2626.0,
+        "total_quantity": 161,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-08-18T00:00:00",
+        "total_revenue": 2101.2,
+        "total_quantity": 128,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-08-19T00:00:00",
+        "total_revenue": 2332.95,
+        "total_quantity": 138,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-08-20T00:00:00",
+        "total_revenue": 1907.7,
+        "total_quantity": 116,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-08-21T00:00:00",
+        "total_revenue": 2601.4,
+        "total_quantity": 163,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-08-22T00:00:00",
+        "total_revenue": 2406.0,
+        "total_quantity": 148,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-08-23T00:00:00",
+        "total_revenue": 1701.6,
+        "total_quantity": 105,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-08-24T00:00:00",
+        "total_revenue": 1697.05,
+        "total_quantity": 106,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-08-25T00:00:00",
+        "total_revenue": 1958.9,
+        "total_quantity": 115,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-08-26T00:00:00",
+        "total_revenue": 2329.4,
+        "total_quantity": 139,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-08-27T00:00:00",
+        "total_revenue": 2117.65,
+        "total_quantity": 128,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-08-28T00:00:00",
+        "total_revenue": 2647.2,
+        "total_quantity": 161,
+        "orders": 68
+      },
+      {
+        "order_date": "2015-08-29T00:00:00",
+        "total_revenue": 2035.0,
+        "total_quantity": 123,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-08-30T00:00:00",
+        "total_revenue": 1494.6,
+        "total_quantity": 94,
+        "orders": 41
+      },
+      {
+        "order_date": "2015-08-31T00:00:00",
+        "total_revenue": 2081.35,
+        "total_quantity": 126,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-09-01T00:00:00",
+        "total_revenue": 2352.85,
+        "total_quantity": 146,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-09-02T00:00:00",
+        "total_revenue": 1865.55,
+        "total_quantity": 111,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-09-03T00:00:00",
+        "total_revenue": 2252.6,
+        "total_quantity": 138,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-09-04T00:00:00",
+        "total_revenue": 2960.95,
+        "total_quantity": 179,
+        "orders": 66
+      },
+      {
+        "order_date": "2015-09-05T00:00:00",
+        "total_revenue": 2537.8,
+        "total_quantity": 153,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-09-06T00:00:00",
+        "total_revenue": 1491.65,
+        "total_quantity": 92,
+        "orders": 47
+      },
+      {
+        "order_date": "2015-09-07T00:00:00",
+        "total_revenue": 2283.35,
+        "total_quantity": 140,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-09-08T00:00:00",
+        "total_revenue": 2249.5,
+        "total_quantity": 133,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-09-09T00:00:00",
+        "total_revenue": 2580.1,
+        "total_quantity": 157,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-09-10T00:00:00",
+        "total_revenue": 2415.85,
+        "total_quantity": 148,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-09-11T00:00:00",
+        "total_revenue": 2761.9,
+        "total_quantity": 167,
+        "orders": 77
+      },
+      {
+        "order_date": "2015-09-12T00:00:00",
+        "total_revenue": 2588.15,
+        "total_quantity": 156,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-09-13T00:00:00",
+        "total_revenue": 1838.15,
+        "total_quantity": 108,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-09-14T00:00:00",
+        "total_revenue": 2165.25,
+        "total_quantity": 129,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-09-15T00:00:00",
+        "total_revenue": 2550.2,
+        "total_quantity": 158,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-09-16T00:00:00",
+        "total_revenue": 2185.25,
+        "total_quantity": 136,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-09-17T00:00:00",
+        "total_revenue": 2242.05,
+        "total_quantity": 138,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-09-18T00:00:00",
+        "total_revenue": 2721.55,
+        "total_quantity": 164,
+        "orders": 72
+      },
+      {
+        "order_date": "2015-09-19T00:00:00",
+        "total_revenue": 2286.55,
+        "total_quantity": 141,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-09-20T00:00:00",
+        "total_revenue": 1829.0,
+        "total_quantity": 108,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-09-21T00:00:00",
+        "total_revenue": 2131.45,
+        "total_quantity": 132,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-09-22T00:00:00",
+        "total_revenue": 2170.4,
+        "total_quantity": 131,
+        "orders": 54
+      },
+      {
+        "order_date": "2015-09-23T00:00:00",
+        "total_revenue": 2163.0,
+        "total_quantity": 133,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-09-26T00:00:00",
+        "total_revenue": 2246.85,
+        "total_quantity": 139,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-09-27T00:00:00",
+        "total_revenue": 2314.7,
+        "total_quantity": 139,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-09-28T00:00:00",
+        "total_revenue": 2035.3,
+        "total_quantity": 121,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-09-29T00:00:00",
+        "total_revenue": 2762.05,
+        "total_quantity": 163,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-09-30T00:00:00",
+        "total_revenue": 2198.05,
+        "total_quantity": 130,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-10-01T00:00:00",
+        "total_revenue": 3202.15,
+        "total_quantity": 194,
+        "orders": 84
+      },
+      {
+        "order_date": "2015-10-02T00:00:00",
+        "total_revenue": 2074.85,
+        "total_quantity": 125,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-10-03T00:00:00",
+        "total_revenue": 2400.95,
+        "total_quantity": 147,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-10-04T00:00:00",
+        "total_revenue": 2142.2,
+        "total_quantity": 128,
+        "orders": 52
+      },
+      {
+        "order_date": "2015-10-06T00:00:00",
+        "total_revenue": 2215.95,
+        "total_quantity": 136,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-10-07T00:00:00",
+        "total_revenue": 2092.35,
+        "total_quantity": 133,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-10-08T00:00:00",
+        "total_revenue": 1975.85,
+        "total_quantity": 119,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-10-09T00:00:00",
+        "total_revenue": 2512.6,
+        "total_quantity": 147,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-10-10T00:00:00",
+        "total_revenue": 2310.2,
+        "total_quantity": 141,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-10-11T00:00:00",
+        "total_revenue": 1916.25,
+        "total_quantity": 118,
+        "orders": 42
+      },
+      {
+        "order_date": "2015-10-13T00:00:00",
+        "total_revenue": 2325.95,
+        "total_quantity": 141,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-10-14T00:00:00",
+        "total_revenue": 2146.35,
+        "total_quantity": 132,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-10-15T00:00:00",
+        "total_revenue": 4320.2,
+        "total_quantity": 262,
+        "orders": 107
+      },
+      {
+        "order_date": "2015-10-16T00:00:00",
+        "total_revenue": 2555.1,
+        "total_quantity": 153,
+        "orders": 64
+      },
+      {
+        "order_date": "2015-10-17T00:00:00",
+        "total_revenue": 2339.8,
+        "total_quantity": 140,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-10-18T00:00:00",
+        "total_revenue": 1795.3,
+        "total_quantity": 105,
+        "orders": 45
+      },
+      {
+        "order_date": "2015-10-20T00:00:00",
+        "total_revenue": 2437.15,
+        "total_quantity": 154,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-10-21T00:00:00",
+        "total_revenue": 2460.5,
+        "total_quantity": 149,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-10-22T00:00:00",
+        "total_revenue": 2400.9,
+        "total_quantity": 145,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-10-23T00:00:00",
+        "total_revenue": 2610.65,
+        "total_quantity": 154,
+        "orders": 72
+      },
+      {
+        "order_date": "2015-10-24T00:00:00",
+        "total_revenue": 2679.5,
+        "total_quantity": 160,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-10-25T00:00:00",
+        "total_revenue": 1837.05,
+        "total_quantity": 114,
+        "orders": 45
+      },
+      {
+        "order_date": "2015-10-27T00:00:00",
+        "total_revenue": 1988.65,
+        "total_quantity": 120,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-10-28T00:00:00",
+        "total_revenue": 1635.95,
+        "total_quantity": 104,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-10-29T00:00:00",
+        "total_revenue": 2169.75,
+        "total_quantity": 131,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-10-30T00:00:00",
+        "total_revenue": 2736.6,
+        "total_quantity": 166,
+        "orders": 63
+      },
+      {
+        "order_date": "2015-10-31T00:00:00",
+        "total_revenue": 2744.85,
+        "total_quantity": 165,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-11-01T00:00:00",
+        "total_revenue": 1986.65,
+        "total_quantity": 124,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-11-02T00:00:00",
+        "total_revenue": 2299.1,
+        "total_quantity": 138,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-11-03T00:00:00",
+        "total_revenue": 1828.55,
+        "total_quantity": 114,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-11-04T00:00:00",
+        "total_revenue": 1966.1,
+        "total_quantity": 121,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-11-05T00:00:00",
+        "total_revenue": 2180.35,
+        "total_quantity": 124,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-11-06T00:00:00",
+        "total_revenue": 3157.5,
+        "total_quantity": 190,
+        "orders": 73
+      },
+      {
+        "order_date": "2015-11-07T00:00:00",
+        "total_revenue": 2580.95,
+        "total_quantity": 156,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-11-08T00:00:00",
+        "total_revenue": 2110.15,
+        "total_quantity": 127,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-11-09T00:00:00",
+        "total_revenue": 2483.75,
+        "total_quantity": 151,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-11-10T00:00:00",
+        "total_revenue": 2042.6,
+        "total_quantity": 126,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-11-11T00:00:00",
+        "total_revenue": 1946.2,
+        "total_quantity": 118,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-11-12T00:00:00",
+        "total_revenue": 2564.8,
+        "total_quantity": 153,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-11-13T00:00:00",
+        "total_revenue": 2264.55,
+        "total_quantity": 141,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-11-14T00:00:00",
+        "total_revenue": 2324.75,
+        "total_quantity": 142,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-11-15T00:00:00",
+        "total_revenue": 1821.65,
+        "total_quantity": 113,
+        "orders": 45
+      },
+      {
+        "order_date": "2015-11-16T00:00:00",
+        "total_revenue": 2256.65,
+        "total_quantity": 136,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-11-17T00:00:00",
+        "total_revenue": 1956.55,
+        "total_quantity": 117,
+        "orders": 49
+      },
+      {
+        "order_date": "2015-11-18T00:00:00",
+        "total_revenue": 2111.7,
+        "total_quantity": 130,
+        "orders": 46
+      },
+      {
+        "order_date": "2015-11-19T00:00:00",
+        "total_revenue": 2694.9,
+        "total_quantity": 162,
+        "orders": 67
+      },
+      {
+        "order_date": "2015-11-20T00:00:00",
+        "total_revenue": 2388.1,
+        "total_quantity": 148,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-11-21T00:00:00",
+        "total_revenue": 2083.95,
+        "total_quantity": 131,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-11-22T00:00:00",
+        "total_revenue": 1368.7,
+        "total_quantity": 84,
+        "orders": 43
+      },
+      {
+        "order_date": "2015-11-23T00:00:00",
+        "total_revenue": 2465.15,
+        "total_quantity": 148,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-11-24T00:00:00",
+        "total_revenue": 2230.05,
+        "total_quantity": 131,
+        "orders": 52
+      },
+      {
+        "order_date": "2015-11-25T00:00:00",
+        "total_revenue": 2363.25,
+        "total_quantity": 144,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-11-26T00:00:00",
+        "total_revenue": 4405.95,
+        "total_quantity": 266,
+        "orders": 113
+      },
+      {
+        "order_date": "2015-11-27T00:00:00",
+        "total_revenue": 4422.45,
+        "total_quantity": 264,
+        "orders": 115
+      },
+      {
+        "order_date": "2015-11-28T00:00:00",
+        "total_revenue": 1968.05,
+        "total_quantity": 118,
+        "orders": 48
+      },
+      {
+        "order_date": "2015-11-29T00:00:00",
+        "total_revenue": 1899.0,
+        "total_quantity": 115,
+        "orders": 46
+      },
+      {
+        "order_date": "2015-11-30T00:00:00",
+        "total_revenue": 2223.25,
+        "total_quantity": 134,
+        "orders": 60
+      },
+      {
+        "order_date": "2015-12-01T00:00:00",
+        "total_revenue": 2076.7,
+        "total_quantity": 131,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-12-02T00:00:00",
+        "total_revenue": 2214.1,
+        "total_quantity": 132,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-12-03T00:00:00",
+        "total_revenue": 2243.2,
+        "total_quantity": 136,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-12-04T00:00:00",
+        "total_revenue": 2878.35,
+        "total_quantity": 176,
+        "orders": 72
+      },
+      {
+        "order_date": "2015-12-05T00:00:00",
+        "total_revenue": 2627.95,
+        "total_quantity": 160,
+        "orders": 61
+      },
+      {
+        "order_date": "2015-12-06T00:00:00",
+        "total_revenue": 2350.25,
+        "total_quantity": 144,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-12-07T00:00:00",
+        "total_revenue": 2414.8,
+        "total_quantity": 150,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-12-08T00:00:00",
+        "total_revenue": 1856.25,
+        "total_quantity": 110,
+        "orders": 50
+      },
+      {
+        "order_date": "2015-12-09T00:00:00",
+        "total_revenue": 2571.55,
+        "total_quantity": 160,
+        "orders": 65
+      },
+      {
+        "order_date": "2015-12-10T00:00:00",
+        "total_revenue": 1985.6,
+        "total_quantity": 118,
+        "orders": 62
+      },
+      {
+        "order_date": "2015-12-11T00:00:00",
+        "total_revenue": 2634.0,
+        "total_quantity": 164,
+        "orders": 73
+      },
+      {
+        "order_date": "2015-12-12T00:00:00",
+        "total_revenue": 1960.15,
+        "total_quantity": 127,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-12-13T00:00:00",
+        "total_revenue": 2245.15,
+        "total_quantity": 130,
+        "orders": 52
+      },
+      {
+        "order_date": "2015-12-14T00:00:00",
+        "total_revenue": 2172.6,
+        "total_quantity": 131,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-12-15T00:00:00",
+        "total_revenue": 2387.45,
+        "total_quantity": 146,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-12-16T00:00:00",
+        "total_revenue": 2234.8,
+        "total_quantity": 133,
+        "orders": 69
+      },
+      {
+        "order_date": "2015-12-17T00:00:00",
+        "total_revenue": 1880.75,
+        "total_quantity": 113,
+        "orders": 57
+      },
+      {
+        "order_date": "2015-12-18T00:00:00",
+        "total_revenue": 2886.3,
+        "total_quantity": 176,
+        "orders": 76
+      },
+      {
+        "order_date": "2015-12-19T00:00:00",
+        "total_revenue": 2304.2,
+        "total_quantity": 139,
+        "orders": 59
+      },
+      {
+        "order_date": "2015-12-20T00:00:00",
+        "total_revenue": 2104.9,
+        "total_quantity": 124,
+        "orders": 53
+      },
+      {
+        "order_date": "2015-12-21T00:00:00",
+        "total_revenue": 2100.7,
+        "total_quantity": 130,
+        "orders": 55
+      },
+      {
+        "order_date": "2015-12-22T00:00:00",
+        "total_revenue": 1882.95,
+        "total_quantity": 114,
+        "orders": 58
+      },
+      {
+        "order_date": "2015-12-23T00:00:00",
+        "total_revenue": 2244.3,
+        "total_quantity": 134,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-12-24T00:00:00",
+        "total_revenue": 2137.85,
+        "total_quantity": 131,
+        "orders": 56
+      },
+      {
+        "order_date": "2015-12-26T00:00:00",
+        "total_revenue": 1643.05,
+        "total_quantity": 95,
+        "orders": 38
+      },
+      {
+        "order_date": "2015-12-27T00:00:00",
+        "total_revenue": 1419.0,
+        "total_quantity": 89,
+        "orders": 35
+      },
+      {
+        "order_date": "2015-12-28T00:00:00",
+        "total_revenue": 1637.2,
+        "total_quantity": 102,
+        "orders": 39
+      },
+      {
+        "order_date": "2015-12-29T00:00:00",
+        "total_revenue": 1353.25,
+        "total_quantity": 80,
+        "orders": 27
+      },
+      {
+        "order_date": "2015-12-30T00:00:00",
+        "total_revenue": 1337.8,
+        "total_quantity": 82,
+        "orders": 32
+      },
+      {
+        "order_date": "2015-12-31T00:00:00",
+        "total_revenue": 2916.0,
+        "total_quantity": 178,
+        "orders": 73
+      }
+    ],
+    "by_weekday": [
+      {
+        "day_of_week": 0,
+        "weekday_name": "Monday",
+        "total_quantity": 6485,
+        "total_revenue": 107329.55,
+        "line_items": 6369,
+        "orders": 2794,
+        "revenue_share_pct": 13.123217107865825
+      },
+      {
+        "day_of_week": 1,
+        "weekday_name": "Tuesday",
+        "total_quantity": 6895,
+        "total_revenue": 114133.8,
+        "line_items": 6753,
+        "orders": 2973,
+        "revenue_share_pct": 13.955174849291147
+      },
+      {
+        "day_of_week": 2,
+        "weekday_name": "Wednesday",
+        "total_quantity": 6946,
+        "total_revenue": 114408.4,
+        "line_items": 6797,
+        "orders": 3024,
+        "revenue_share_pct": 13.988750275795962
+      },
+      {
+        "day_of_week": 3,
+        "weekday_name": "Thursday",
+        "total_quantity": 7478,
+        "total_revenue": 123528.5,
+        "line_items": 7323,
+        "orders": 3239,
+        "revenue_share_pct": 15.103867709396
+      },
+      {
+        "day_of_week": 4,
+        "weekday_name": "Friday",
+        "total_quantity": 8242,
+        "total_revenue": 136073.9,
+        "line_items": 8106,
+        "orders": 3538,
+        "revenue_share_pct": 16.637797628090528
+      },
+      {
+        "day_of_week": 5,
+        "weekday_name": "Saturday",
+        "total_quantity": 7493,
+        "total_revenue": 123182.4,
+        "line_items": 7355,
+        "orders": 3158,
+        "revenue_share_pct": 15.061549955887928
+      },
+      {
+        "day_of_week": 6,
+        "weekday_name": "Sunday",
+        "total_quantity": 6035,
+        "total_revenue": 99203.5,
+        "line_items": 5917,
+        "orders": 2624,
+        "revenue_share_pct": 12.129642473672604
+      }
+    ],
+    "top_products_by_revenue": [
+      {
+        "name": "The Thai Chicken Pizza",
+        "total_quantity": 2371,
+        "total_revenue": 43434.25
+      },
+      {
+        "name": "The Barbecue Chicken Pizza",
+        "total_quantity": 2432,
+        "total_revenue": 42768.0
+      },
+      {
+        "name": "The California Chicken Pizza",
+        "total_quantity": 2370,
+        "total_revenue": 41409.5
+      },
+      {
+        "name": "The Classic Deluxe Pizza",
+        "total_quantity": 2453,
+        "total_revenue": 38180.5
+      },
+      {
+        "name": "The Spicy Italian Pizza",
+        "total_quantity": 1924,
+        "total_revenue": 34831.25
+      },
+      {
+        "name": "The Southwest Chicken Pizza",
+        "total_quantity": 1917,
+        "total_revenue": 34705.75
+      },
+      {
+        "name": "The Italian Supreme Pizza",
+        "total_quantity": 1884,
+        "total_revenue": 33476.75
+      },
+      {
+        "name": "The Hawaiian Pizza",
+        "total_quantity": 2422,
+        "total_revenue": 32273.25
+      },
+      {
+        "name": "The Four Cheese Pizza",
+        "total_quantity": 1902,
+        "total_revenue": 32265.7
+      },
+      {
+        "name": "The Sicilian Pizza",
+        "total_quantity": 1938,
+        "total_revenue": 30940.5
+      }
+    ],
+    "bottom_products_by_revenue": [
+      {
+        "name": "The Brie Carre Pizza",
+        "total_quantity": 490,
+        "total_revenue": 11588.5
+      },
+      {
+        "name": "The Green Garden Pizza",
+        "total_quantity": 997,
+        "total_revenue": 13955.75
+      },
+      {
+        "name": "The Spinach Supreme Pizza",
+        "total_quantity": 950,
+        "total_revenue": 15277.75
+      },
+      {
+        "name": "The Mediterranean Pizza",
+        "total_quantity": 934,
+        "total_revenue": 15360.5
+      },
+      {
+        "name": "The Spinach Pesto Pizza",
+        "total_quantity": 970,
+        "total_revenue": 15596.0
+      },
+      {
+        "name": "The Calabrese Pizza",
+        "total_quantity": 937,
+        "total_revenue": 15934.25
+      },
+      {
+        "name": "The Italian Vegetables Pizza",
+        "total_quantity": 981,
+        "total_revenue": 16019.25
+      },
+      {
+        "name": "The Soppressata Pizza",
+        "total_quantity": 961,
+        "total_revenue": 16425.75
+      },
+      {
+        "name": "The Chicken Pesto Pizza",
+        "total_quantity": 973,
+        "total_revenue": 16701.75
+      },
+      {
+        "name": "The Chicken Alfredo Pizza",
+        "total_quantity": 987,
+        "total_revenue": 16900.25
+      }
+    ],
+    "by_hour": [
+      {
+        "hour": 9,
+        "total_quantity": 4,
+        "total_revenue": 83.0,
+        "line_items": 4,
+        "orders": 1,
+        "revenue_share_pct": 0.01014843554224222
+      },
+      {
+        "hour": 10,
+        "total_quantity": 18,
+        "total_revenue": 303.65,
+        "line_items": 17,
+        "orders": 8,
+        "revenue_share_pct": 0.0371273789446006
+      },
+      {
+        "hour": 11,
+        "total_quantity": 2728,
+        "total_revenue": 44935.8,
+        "line_items": 2672,
+        "orders": 1231,
+        "revenue_share_pct": 5.494314094446843
+      },
+      {
+        "hour": 12,
+        "total_quantity": 6776,
+        "total_revenue": 111877.9,
+        "line_items": 6543,
+        "orders": 2520,
+        "revenue_share_pct": 13.679345262065313
+      },
+      {
+        "hour": 13,
+        "total_quantity": 6413,
+        "total_revenue": 106065.7,
+        "line_items": 6203,
+        "orders": 2455,
+        "revenue_share_pct": 12.968685779431334
+      },
+      {
+        "hour": 14,
+        "total_quantity": 3613,
+        "total_revenue": 59201.4,
+        "line_items": 3521,
+        "orders": 1472,
+        "revenue_share_pct": 7.238573396512031
+      },
+      {
+        "hour": 15,
+        "total_quantity": 3216,
+        "total_revenue": 52992.3,
+        "line_items": 3170,
+        "orders": 1468,
+        "revenue_share_pct": 6.4793848287368965
+      },
+      {
+        "hour": 16,
+        "total_quantity": 4239,
+        "total_revenue": 70055.4,
+        "line_items": 4185,
+        "orders": 1920,
+        "revenue_share_pct": 8.565695316698742
+      },
+      {
+        "hour": 17,
+        "total_quantity": 5211,
+        "total_revenue": 86237.45,
+        "line_items": 5143,
+        "orders": 2336,
+        "revenue_share_pct": 10.544279550028149
+      },
+      {
+        "hour": 18,
+        "total_quantity": 5417,
+        "total_revenue": 89296.85,
+        "line_items": 5359,
+        "orders": 2399,
+        "revenue_share_pct": 10.918353329521352
+      },
+      {
+        "hour": 19,
+        "total_quantity": 4406,
+        "total_revenue": 72628.9,
+        "line_items": 4350,
+        "orders": 2009,
+        "revenue_share_pct": 8.88035795366212
+      },
+      {
+        "hour": 20,
+        "total_quantity": 3534,
+        "total_revenue": 58215.4,
+        "line_items": 3487,
+        "orders": 1642,
+        "revenue_share_pct": 7.118014873082503
+      },
+      {
+        "hour": 21,
+        "total_quantity": 2545,
+        "total_revenue": 42029.8,
+        "line_items": 2528,
+        "orders": 1198,
+        "revenue_share_pct": 5.138996580160628
+      },
+      {
+        "hour": 22,
+        "total_quantity": 1386,
+        "total_revenue": 22815.15,
+        "line_items": 1370,
+        "orders": 663,
+        "revenue_share_pct": 2.789615411585393
+      },
+      {
+        "hour": 23,
+        "total_quantity": 68,
+        "total_revenue": 1121.35,
+        "line_items": 68,
+        "orders": 28,
+        "revenue_share_pct": 0.13710780958184715
+      }
+    ],
+    "by_category": [
+      {
+        "category": "Chicken",
+        "total_quantity": 11050,
+        "total_revenue": 195919.5,
+        "line_items": 10815,
+        "orders": 8536,
+        "revenue_share_pct": 23.955137556847287
+      },
+      {
+        "category": "Classic",
+        "total_quantity": 14888,
+        "total_revenue": 220053.1,
+        "line_items": 14579,
+        "orders": 10859,
+        "revenue_share_pct": 26.905960255669658
+      },
+      {
+        "category": "Supreme",
+        "total_quantity": 11987,
+        "total_revenue": 208197.0,
+        "line_items": 11777,
+        "orders": 9085,
+        "revenue_share_pct": 25.45631126009884
+      },
+      {
+        "category": "Veggie",
+        "total_quantity": 11649,
+        "total_revenue": 193690.45,
+        "line_items": 11449,
+        "orders": 8941,
+        "revenue_share_pct": 23.68259092738421
+      }
+    ],
+    "by_size": [
+      {
+        "size": "L",
+        "total_quantity": 18956,
+        "total_revenue": 375318.7,
+        "line_items": 18526,
+        "orders": 12736,
+        "revenue_share_pct": 45.890332948772844
+      },
+      {
+        "size": "M",
+        "total_quantity": 15635,
+        "total_revenue": 249382.25,
+        "line_items": 15385,
+        "orders": 11159,
+        "revenue_share_pct": 30.492044451859464
+      },
+      {
+        "size": "S",
+        "total_quantity": 14403,
+        "total_revenue": 178076.5,
+        "line_items": 14137,
+        "orders": 10490,
+        "revenue_share_pct": 21.773468455880685
+      },
+      {
+        "size": "XL",
+        "total_quantity": 552,
+        "total_revenue": 14076.0,
+        "line_items": 544,
+        "orders": 544,
+        "revenue_share_pct": 1.7210768517180906
+      },
+      {
+        "size": "XXL",
+        "total_quantity": 28,
+        "total_revenue": 1006.6000000000001,
+        "line_items": 28,
+        "orders": 28,
+        "revenue_share_pct": 0.12307729176892798
+      }
+    ]
+  },
+  "quadrant_analysis": {
+    "thresholds": {
+      "method": "median",
+      "quantity_median": 1451.5,
+      "revenue_median": 24734.375,
+      "rule": "value >= median is High, value < median is Low"
+    },
+    "quadrants": {
+      "star_performers": {
+        "quadrant_id": 1,
+        "label": "Q1: Star Performers",
+        "definition": "High Quantity + High Revenue",
+        "insight": "Best sellers: popular AND money-making. Protect availability, keep quality high, feature them in promos.",
+        "product_count": 12,
+        "product_pct": 37.5,
+        "total_quantity": 25515.0,
+        "total_revenue": 421227.95,
+        "revenue_share_pct": 51.5036710742871,
+        "products": [
+          "The Thai Chicken Pizza",
+          "The Barbecue Chicken Pizza",
+          "The California Chicken Pizza",
+          "The Classic Deluxe Pizza",
+          "The Spicy Italian Pizza",
+          "The Southwest Chicken Pizza",
+          "The Italian Supreme Pizza",
+          "The Hawaiian Pizza",
+          "The Four Cheese Pizza",
+          "The Sicilian Pizza",
+          "The Pepperoni Pizza",
+          "The Mexicana Pizza"
+        ]
+      },
+      "high_quantity_low_revenue": {
+        "quadrant_id": 2,
+        "label": "Q2: High Qty + Low Revenue",
+        "definition": "High Quantity + Low Revenue",
+        "insight": "Sells a lot but earns relatively little per unit (low price). Volume drivers - test price rises, bundles or up-sells.",
+        "product_count": 4,
+        "product_pct": 12.5,
+        "total_quantity": 6361.0,
+        "total_revenue": 95623.0,
+        "revenue_share_pct": 11.691853636817203,
+        "products": [
+          "The Vegetables + Vegetables Pizza",
+          "The Prosciutto and Arugula Pizza",
+          "The Napolitana Pizza",
+          "The Big Meat Pizza"
+        ]
+      },
+      "low_quantity_high_revenue": {
+        "quadrant_id": 3,
+        "label": "Q3: Low Qty + High Revenue",
+        "definition": "Low Quantity + High Revenue",
+        "insight": "Premium / niche items: few units but high revenue (high price). Grow awareness, target the right customers.",
+        "product_count": 4,
+        "product_pct": 12.5,
+        "total_quantity": 5713.0,
+        "total_revenue": 105143.6,
+        "revenue_share_pct": 12.855940328666254,
+        "products": [
+          "The Greek Pizza",
+          "The Five Cheese Pizza",
+          "The Pepper Salami Pizza",
+          "The Italian Capocollo Pizza"
+        ]
+      },
+      "low_quantity_low_revenue": {
+        "quadrant_id": 4,
+        "label": "Q4: Low Qty + Low Revenue",
+        "definition": "Low Quantity + Low Revenue",
+        "insight": "Weak performers on both axes. Review menu position, pricing or promotion; candidates for removal (check profit data first - revenue is not profit).",
+        "product_count": 12,
+        "product_pct": 37.5,
+        "total_quantity": 11985.0,
+        "total_revenue": 195865.5,
+        "revenue_share_pct": 23.94853496022944,
+        "products": [
+          "The Spinach and Feta Pizza",
+          "The Pepperoni, Mushroom, and Peppers Pizza",
+          "The Chicken Alfredo Pizza",
+          "The Chicken Pesto Pizza",
+          "The Soppressata Pizza",
+          "The Italian Vegetables Pizza",
+          "The Calabrese Pizza",
+          "The Spinach Pesto Pizza",
+          "The Mediterranean Pizza",
+          "The Spinach Supreme Pizza",
+          "The Green Garden Pizza",
+          "The Brie Carre Pizza"
+        ]
+      }
+    },
+    "products": [
+      {
+        "product": "The Thai Chicken Pizza",
+        "category": "Chicken",
+        "total_quantity": 2371,
+        "total_revenue": 43434.25,
+        "avg_selling_price": 18.31895824546605,
+        "num_orders": 2225,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Barbecue Chicken Pizza",
+        "category": "Chicken",
+        "total_quantity": 2432,
+        "total_revenue": 42768.0,
+        "avg_selling_price": 17.585526315789473,
+        "num_orders": 2273,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The California Chicken Pizza",
+        "category": "Chicken",
+        "total_quantity": 2370,
+        "total_revenue": 41409.5,
+        "avg_selling_price": 17.472362869198314,
+        "num_orders": 2197,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Classic Deluxe Pizza",
+        "category": "Classic",
+        "total_quantity": 2453,
+        "total_revenue": 38180.5,
+        "avg_selling_price": 15.564818589482266,
+        "num_orders": 2329,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Spicy Italian Pizza",
+        "category": "Supreme",
+        "total_quantity": 1924,
+        "total_revenue": 34831.25,
+        "avg_selling_price": 18.10356029106029,
+        "num_orders": 1822,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Southwest Chicken Pizza",
+        "category": "Chicken",
+        "total_quantity": 1917,
+        "total_revenue": 34705.75,
+        "avg_selling_price": 18.104199269692227,
+        "num_orders": 1825,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Italian Supreme Pizza",
+        "category": "Supreme",
+        "total_quantity": 1884,
+        "total_revenue": 33476.75,
+        "avg_selling_price": 17.76897558386412,
+        "num_orders": 1791,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Hawaiian Pizza",
+        "category": "Classic",
+        "total_quantity": 2422,
+        "total_revenue": 32273.25,
+        "avg_selling_price": 13.325041288191578,
+        "num_orders": 2280,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Four Cheese Pizza",
+        "category": "Veggie",
+        "total_quantity": 1902,
+        "total_revenue": 32265.7,
+        "avg_selling_price": 16.964090431125133,
+        "num_orders": 1809,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Sicilian Pizza",
+        "category": "Supreme",
+        "total_quantity": 1938,
+        "total_revenue": 30940.5,
+        "avg_selling_price": 15.965170278637771,
+        "num_orders": 1820,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Pepperoni Pizza",
+        "category": "Classic",
+        "total_quantity": 2418,
+        "total_revenue": 30161.75,
+        "avg_selling_price": 12.473842018196857,
+        "num_orders": 2278,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Greek Pizza",
+        "category": "Classic",
+        "total_quantity": 1420,
+        "total_revenue": 28454.1,
+        "avg_selling_price": 20.038098591549296,
+        "num_orders": 1361,
+        "quadrant_id": 3,
+        "quadrant_label": "Q3: Low Qty + High Revenue"
+      },
+      {
+        "product": "The Mexicana Pizza",
+        "category": "Veggie",
+        "total_quantity": 1484,
+        "total_revenue": 26780.75,
+        "avg_selling_price": 18.046327493261455,
+        "num_orders": 1426,
+        "quadrant_id": 1,
+        "quadrant_label": "Q1: Star Performers"
+      },
+      {
+        "product": "The Five Cheese Pizza",
+        "category": "Veggie",
+        "total_quantity": 1409,
+        "total_revenue": 26066.5,
+        "avg_selling_price": 18.5,
+        "num_orders": 1359,
+        "quadrant_id": 3,
+        "quadrant_label": "Q3: Low Qty + High Revenue"
+      },
+      {
+        "product": "The Pepper Salami Pizza",
+        "category": "Supreme",
+        "total_quantity": 1446,
+        "total_revenue": 25529.0,
+        "avg_selling_price": 17.65491009681881,
+        "num_orders": 1383,
+        "quadrant_id": 3,
+        "quadrant_label": "Q3: Low Qty + High Revenue"
+      },
+      {
+        "product": "The Italian Capocollo Pizza",
+        "category": "Classic",
+        "total_quantity": 1438,
+        "total_revenue": 25094.0,
+        "avg_selling_price": 17.450625869262865,
+        "num_orders": 1380,
+        "quadrant_id": 3,
+        "quadrant_label": "Q3: Low Qty + High Revenue"
+      },
+      {
+        "product": "The Vegetables + Vegetables Pizza",
+        "category": "Veggie",
+        "total_quantity": 1526,
+        "total_revenue": 24374.75,
+        "avg_selling_price": 15.972968545216252,
+        "num_orders": 1463,
+        "quadrant_id": 2,
+        "quadrant_label": "Q2: High Qty + Low Revenue"
+      },
+      {
+        "product": "The Prosciutto and Arugula Pizza",
+        "category": "Supreme",
+        "total_quantity": 1457,
+        "total_revenue": 24193.25,
+        "avg_selling_price": 16.60483870967742,
+        "num_orders": 1398,
+        "quadrant_id": 2,
+        "quadrant_label": "Q2: High Qty + Low Revenue"
+      },
+      {
+        "product": "The Napolitana Pizza",
+        "category": "Classic",
+        "total_quantity": 1464,
+        "total_revenue": 24087.0,
+        "avg_selling_price": 16.452868852459016,
+        "num_orders": 1421,
+        "quadrant_id": 2,
+        "quadrant_label": "Q2: High Qty + Low Revenue"
+      },
+      {
+        "product": "The Spinach and Feta Pizza",
+        "category": "Veggie",
+        "total_quantity": 1446,
+        "total_revenue": 23271.25,
+        "avg_selling_price": 16.09353388658368,
+        "num_orders": 1402,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Big Meat Pizza",
+        "category": "Classic",
+        "total_quantity": 1914,
+        "total_revenue": 22968.0,
+        "avg_selling_price": 12.0,
+        "num_orders": 1811,
+        "quadrant_id": 2,
+        "quadrant_label": "Q2: High Qty + Low Revenue"
+      },
+      {
+        "product": "The Pepperoni, Mushroom, and Peppers Pizza",
+        "category": "Classic",
+        "total_quantity": 1359,
+        "total_revenue": 18834.5,
+        "avg_selling_price": 13.859087564385577,
+        "num_orders": 1316,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Chicken Alfredo Pizza",
+        "category": "Chicken",
+        "total_quantity": 987,
+        "total_revenue": 16900.25,
+        "avg_selling_price": 17.122847011144884,
+        "num_orders": 967,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Chicken Pesto Pizza",
+        "category": "Chicken",
+        "total_quantity": 973,
+        "total_revenue": 16701.75,
+        "avg_selling_price": 17.165210688591984,
+        "num_orders": 938,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Soppressata Pizza",
+        "category": "Supreme",
+        "total_quantity": 961,
+        "total_revenue": 16425.75,
+        "avg_selling_price": 17.0923517169615,
+        "num_orders": 941,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Italian Vegetables Pizza",
+        "category": "Veggie",
+        "total_quantity": 981,
+        "total_revenue": 16019.25,
+        "avg_selling_price": 16.329510703363916,
+        "num_orders": 952,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Calabrese Pizza",
+        "category": "Supreme",
+        "total_quantity": 937,
+        "total_revenue": 15934.25,
+        "avg_selling_price": 17.005602988260407,
+        "num_orders": 918,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Spinach Pesto Pizza",
+        "category": "Veggie",
+        "total_quantity": 970,
+        "total_revenue": 15596.0,
+        "avg_selling_price": 16.078350515463917,
+        "num_orders": 945,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Mediterranean Pizza",
+        "category": "Veggie",
+        "total_quantity": 934,
+        "total_revenue": 15360.5,
+        "avg_selling_price": 16.44593147751606,
+        "num_orders": 912,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Spinach Supreme Pizza",
+        "category": "Supreme",
+        "total_quantity": 950,
+        "total_revenue": 15277.75,
+        "avg_selling_price": 16.081842105263156,
+        "num_orders": 918,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Green Garden Pizza",
+        "category": "Veggie",
+        "total_quantity": 997,
+        "total_revenue": 13955.75,
+        "avg_selling_price": 13.997743229689068,
+        "num_orders": 976,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      },
+      {
+        "product": "The Brie Carre Pizza",
+        "category": "Supreme",
+        "total_quantity": 490,
+        "total_revenue": 11588.5,
+        "avg_selling_price": 23.65,
+        "num_orders": 480,
+        "quadrant_id": 4,
+        "quadrant_label": "Q4: Low Qty + Low Revenue"
+      }
+    ]
+  },
+  "pandas_results": {
+    "descriptive_statistics": [
+      {
+        "variable": "quantity",
+        "count": 48620.0,
+        "mean": 1.0196215549156726,
+        "std": 0.14307700932475953,
+        "min": 1.0,
+        "25%": 1.0,
+        "50%": 1.0,
+        "75%": 1.0,
+        "max": 4.0
+      },
+      {
+        "variable": "price",
+        "count": 48620.0,
+        "mean": 16.494132044426163,
+        "std": 3.6217891586575077,
+        "min": 9.75,
+        "25%": 12.75,
+        "50%": 16.5,
+        "75%": 20.25,
+        "max": 35.95
+      },
+      {
+        "variable": "revenue",
+        "count": 48620.0,
+        "mean": 16.821473673385437,
+        "std": 4.4373975811805755,
+        "min": 9.75,
+        "25%": 12.75,
+        "50%": 16.5,
+        "75%": 20.5,
+        "max": 83.0
+      }
+    ],
+    "totals": {
+      "total_revenue": 817860.0499999999,
+      "total_quantity": 49574,
+      "total_orders": 21350,
+      "unique_products": 32
+    },
+    "top_10_products_by_revenue": [
+      {
+        "name": "The Thai Chicken Pizza",
+        "total_quantity": 2371,
+        "total_revenue": 43434.25,
+        "avg_selling_price": 18.31895824546605
+      },
+      {
+        "name": "The Barbecue Chicken Pizza",
+        "total_quantity": 2432,
+        "total_revenue": 42768.0,
+        "avg_selling_price": 17.585526315789473
+      },
+      {
+        "name": "The California Chicken Pizza",
+        "total_quantity": 2370,
+        "total_revenue": 41409.5,
+        "avg_selling_price": 17.472362869198314
+      },
+      {
+        "name": "The Classic Deluxe Pizza",
+        "total_quantity": 2453,
+        "total_revenue": 38180.5,
+        "avg_selling_price": 15.564818589482266
+      },
+      {
+        "name": "The Spicy Italian Pizza",
+        "total_quantity": 1924,
+        "total_revenue": 34831.25,
+        "avg_selling_price": 18.10356029106029
+      },
+      {
+        "name": "The Southwest Chicken Pizza",
+        "total_quantity": 1917,
+        "total_revenue": 34705.75,
+        "avg_selling_price": 18.104199269692227
+      },
+      {
+        "name": "The Italian Supreme Pizza",
+        "total_quantity": 1884,
+        "total_revenue": 33476.75,
+        "avg_selling_price": 17.76897558386412
+      },
+      {
+        "name": "The Hawaiian Pizza",
+        "total_quantity": 2422,
+        "total_revenue": 32273.25,
+        "avg_selling_price": 13.325041288191578
+      },
+      {
+        "name": "The Four Cheese Pizza",
+        "total_quantity": 1902,
+        "total_revenue": 32265.7,
+        "avg_selling_price": 16.964090431125133
+      },
+      {
+        "name": "The Sicilian Pizza",
+        "total_quantity": 1938,
+        "total_revenue": 30940.5,
+        "avg_selling_price": 15.965170278637771
+      }
+    ],
+    "top_10_products_by_quantity": [
+      {
+        "name": "The Classic Deluxe Pizza",
+        "total_quantity": 2453,
+        "total_revenue": 38180.5,
+        "avg_selling_price": 15.564818589482266
+      },
+      {
+        "name": "The Barbecue Chicken Pizza",
+        "total_quantity": 2432,
+        "total_revenue": 42768.0,
+        "avg_selling_price": 17.585526315789473
+      },
+      {
+        "name": "The Hawaiian Pizza",
+        "total_quantity": 2422,
+        "total_revenue": 32273.25,
+        "avg_selling_price": 13.325041288191578
+      },
+      {
+        "name": "The Pepperoni Pizza",
+        "total_quantity": 2418,
+        "total_revenue": 30161.75,
+        "avg_selling_price": 12.473842018196857
+      },
+      {
+        "name": "The Thai Chicken Pizza",
+        "total_quantity": 2371,
+        "total_revenue": 43434.25,
+        "avg_selling_price": 18.31895824546605
+      },
+      {
+        "name": "The California Chicken Pizza",
+        "total_quantity": 2370,
+        "total_revenue": 41409.5,
+        "avg_selling_price": 17.472362869198314
+      },
+      {
+        "name": "The Sicilian Pizza",
+        "total_quantity": 1938,
+        "total_revenue": 30940.5,
+        "avg_selling_price": 15.965170278637771
+      },
+      {
+        "name": "The Spicy Italian Pizza",
+        "total_quantity": 1924,
+        "total_revenue": 34831.25,
+        "avg_selling_price": 18.10356029106029
+      },
+      {
+        "name": "The Southwest Chicken Pizza",
+        "total_quantity": 1917,
+        "total_revenue": 34705.75,
+        "avg_selling_price": 18.104199269692227
+      },
+      {
+        "name": "The Big Meat Pizza",
+        "total_quantity": 1914,
+        "total_revenue": 22968.0,
+        "avg_selling_price": 12.0
+      }
+    ],
+    "bottom_5_products_by_revenue": [
+      {
+        "name": "The Brie Carre Pizza",
+        "total_quantity": 490,
+        "total_revenue": 11588.5,
+        "avg_selling_price": 23.65
+      },
+      {
+        "name": "The Green Garden Pizza",
+        "total_quantity": 997,
+        "total_revenue": 13955.75,
+        "avg_selling_price": 13.997743229689068
+      },
+      {
+        "name": "The Spinach Supreme Pizza",
+        "total_quantity": 950,
+        "total_revenue": 15277.75,
+        "avg_selling_price": 16.081842105263156
+      },
+      {
+        "name": "The Mediterranean Pizza",
+        "total_quantity": 934,
+        "total_revenue": 15360.5,
+        "avg_selling_price": 16.44593147751606
+      },
+      {
+        "name": "The Spinach Pesto Pizza",
+        "total_quantity": 970,
+        "total_revenue": 15596.0,
+        "avg_selling_price": 16.078350515463917
+      }
+    ],
+    "product_feature_correlation_matrix": [
+      {
+        "feature": "total_quantity",
+        "total_quantity": 1.0,
+        "total_revenue": 0.9284849756295159,
+        "avg_selling_price": -0.30472642939041167,
+        "num_orders": 0.9997221860193926
+      },
+      {
+        "feature": "total_revenue",
+        "total_quantity": 0.9284849756295159,
+        "total_revenue": 1.0,
+        "avg_selling_price": 0.027313482322386087,
+        "num_orders": 0.9264733635447353
+      },
+      {
+        "feature": "avg_selling_price",
+        "total_quantity": -0.30472642939041167,
+        "total_revenue": 0.027313482322386087,
+        "avg_selling_price": 1.0,
+        "num_orders": -0.312002401369988
+      },
+      {
+        "feature": "num_orders",
+        "total_quantity": 0.9997221860193926,
+        "total_revenue": 0.9264733635447353,
+        "avg_selling_price": -0.312002401369988,
+        "num_orders": 1.0
+      }
+    ],
+    "monthly_trend": [
+      {
+        "order_month": "2015-01",
+        "total_quantity": 4232,
+        "total_revenue": 69793.3,
+        "line_items": 4156,
+        "orders": 1845,
+        "revenue_share_pct": 8.53364826904065,
+        "revenue_mom_growth_pct": null
+      },
+      {
+        "order_month": "2015-02",
+        "total_quantity": 3961,
+        "total_revenue": 65159.6,
+        "line_items": 3892,
+        "orders": 1685,
+        "revenue_share_pct": 7.9670843440757375,
+        "revenue_mom_growth_pct": -6.639175966747535
+      },
+      {
+        "order_month": "2015-03",
+        "total_quantity": 4261,
+        "total_revenue": 70397.1,
+        "line_items": 4186,
+        "orders": 1840,
+        "revenue_share_pct": 8.60747508085277,
+        "revenue_mom_growth_pct": 8.03795603410704
+      },
+      {
+        "order_month": "2015-04",
+        "total_quantity": 4151,
+        "total_revenue": 68736.8,
+        "line_items": 4067,
+        "orders": 1799,
+        "revenue_share_pct": 8.404469688915603,
+        "revenue_mom_growth_pct": -2.358477835024453
+      },
+      {
+        "order_month": "2015-05",
+        "total_quantity": 4328,
+        "total_revenue": 71402.75,
+        "line_items": 4239,
+        "orders": 1853,
+        "revenue_share_pct": 8.730436215829346,
+        "revenue_mom_growth_pct": 3.878490124649381
+      },
+      {
+        "order_month": "2015-06",
+        "total_quantity": 4107,
+        "total_revenue": 68230.2,
+        "line_items": 4025,
+        "orders": 1773,
+        "revenue_share_pct": 8.342527551015603,
+        "revenue_mom_growth_pct": -4.443176208199273
+      },
+      {
+        "order_month": "2015-07",
+        "total_quantity": 4392,
+        "total_revenue": 72557.9,
+        "line_items": 4301,
+        "orders": 1935,
+        "revenue_share_pct": 8.871676761812731,
+        "revenue_mom_growth_pct": 6.342792487783999
+      },
+      {
+        "order_month": "2015-08",
+        "total_quantity": 4168,
+        "total_revenue": 68278.25,
+        "line_items": 4094,
+        "orders": 1841,
+        "revenue_share_pct": 8.348402639302408,
+        "revenue_mom_growth_pct": -5.898255048726597
+      },
+      {
+        "order_month": "2015-09",
+        "total_quantity": 3890,
+        "total_revenue": 64180.05,
+        "line_items": 3819,
+        "orders": 1661,
+        "revenue_share_pct": 7.847314464131118,
+        "revenue_mom_growth_pct": -6.002204215837392
+      },
+      {
+        "order_month": "2015-10",
+        "total_quantity": 3883,
+        "total_revenue": 64027.6,
+        "line_items": 3797,
+        "orders": 1646,
+        "revenue_share_pct": 7.8286743557164815,
+        "revenue_mom_growth_pct": -0.2375348725967119
+      },
+      {
+        "order_month": "2015-11",
+        "total_quantity": 4266,
+        "total_revenue": 70395.35,
+        "line_items": 4185,
+        "orders": 1792,
+        "revenue_share_pct": 8.607261107814228,
+        "revenue_mom_growth_pct": 9.945320455553563
+      },
+      {
+        "order_month": "2015-12",
+        "total_quantity": 3935,
+        "total_revenue": 64701.15,
+        "line_items": 3859,
+        "orders": 1680,
+        "revenue_share_pct": 7.911029521493316,
+        "revenue_mom_growth_pct": -8.088886552876007
+      }
+    ],
+    "quadrant_classification_counts": {
+      "Q1: Star Performers": 12,
+      "Q4: Low Qty + Low Revenue": 12,
+      "Q3: Low Qty + High Revenue": 4,
+      "Q2: High Qty + Low Revenue": 4
+    }
+  },
+  "statsmodels_results": {
+    "model_1_revenue_on_quantity": {
+      "n_obs": 32,
+      "coefficients": {
+        "const": 2174.3146918207585,
+        "total_quantity": 15.094242543707104
+      },
+      "std_errors": {
+        "const": 1810.9411518140432,
+        "total_quantity": 1.102256304889193
+      },
+      "t_values": {
+        "const": 1.2006545268700306,
+        "total_quantity": 13.693949834312347
+      },
+      "p_values": {
+        "const": 0.23928003926169025,
+        "total_quantity": 1.9232815347464106e-14
+      },
+      "conf_int_95": {
+        "const": [
+          -1524.1205425114995,
+          5872.7499261530165
+        ],
+        "total_quantity": [
+          12.843134852447527,
+          17.34535023496668
+        ]
+      },
+      "r_squared": 0.8620843499697429,
+      "adj_r_squared": 0.857487161635401,
+      "f_statistic": 187.52426206466305,
+      "f_p_value": 1.923281534746431e-14,
+      "aic": 613.372671576991,
+      "bic": 616.3041433825905,
+      "diagnostics": {
+        "durbin_watson": 1.6411651875820512,
+        "jarque_bera_stat": 4.412559736037725,
+        "jarque_bera_p": 0.11010950944318006,
+        "residual_skew": -0.8468861412024629,
+        "residual_kurtosis": 3.6637433671119455,
+        "breusch_pagan_lm": 8.896244762223624,
+        "breusch_pagan_p": 0.002857577337927579
+      },
+      "summary_text": "                            OLS Regression Results                            \n==============================================================================\nDep. Variable:          total_revenue   R-squared:                       0.862\nModel:                            OLS   Adj. R-squared:                  0.857\nMethod:                 Least Squares   F-statistic:                     187.5\nDate:                Sun, 06 Dec 2026   Prob (F-statistic):           1.92e-14\nTime:                        13:57:30   Log-Likelihood:                -304.69\nNo. Observations:                  32   AIC:                             613.4\nDf Residuals:                      30   BIC:                             616.3\nDf Model:                           1                                         \nCovariance Type:            nonrobust                                         \n==================================================================================\n                     coef    std err          t      P>|t|      [0.025      0.975]\n----------------------------------------------------------------------------------\nconst           2174.3147   1810.941      1.201      0.239   -1524.121    5872.750\ntotal_quantity    15.0942      1.102     13.694      0.000      12.843      17.345\n==============================================================================\nOmnibus:                        5.988   Durbin-Watson:                   1.641\nProb(Omnibus):                  0.050   Jarque-Bera (JB):                4.413\nSkew:                          -0.847   Prob(JB):                        0.110\nKurtosis:                       3.664   Cond. No.                     4.93e+03\n==============================================================================\n\nNotes:\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\n[2] The condition number is large, 4.93e+03. This might indicate that there are\nstrong multicollinearity or other numerical problems.",
+      "interpretation": "Across products, each extra unit sold goes with about 15.09 extra revenue (95% CI 12.84 to 17.35, p = 1.92e-14). Quantity explains 86.2% of the variation in product revenue. The slope is close to the typical selling price because revenue = quantity x price; this shows the strength of the link, not causation."
+    },
+    "model_2_revenue_on_quantity_and_price": {
+      "n_obs": 32,
+      "coefficients": {
+        "const": -24251.78478076803,
+        "total_quantity": 16.78850047598725,
+        "avg_selling_price": 1422.864588301975
+      },
+      "std_errors": {
+        "const": 2828.7035111259515,
+        "total_quantity": 0.5652978907326905,
+        "avg_selling_price": 144.66768478716955
+      },
+      "t_values": {
+        "const": -8.573462961169348,
+        "total_quantity": 29.69850188937984,
+        "avg_selling_price": 9.835400285801542
+      },
+      "p_values": {
+        "const": 1.9180187772997594e-09,
+        "total_quantity": 2.9195153468110717e-23,
+        "avg_selling_price": 9.604527272911325e-11
+      },
+      "conf_int_95": {
+        "const": [
+          -30037.13305052768,
+          -18466.43651100838
+        ],
+        "total_quantity": [
+          15.632336473225656,
+          17.94466447874884
+        ],
+        "avg_selling_price": [
+          1126.9859511165455,
+          1718.7432254874043
+        ]
+      },
+      "r_squared": 0.9681906334060814,
+      "adj_r_squared": 0.9659968839858111,
+      "f_statistic": 441.3405763028344,
+      "f_p_value": 1.9366351431202602e-22,
+      "aic": 568.4324644339539,
+      "bic": 572.829672142353,
+      "diagnostics": {
+        "durbin_watson": 1.740081078153499,
+        "jarque_bera_stat": 68.49818221495232,
+        "jarque_bera_p": 1.3360069636777626e-15,
+        "residual_skew": -2.3665626106018576,
+        "residual_kurtosis": 8.382486628094819,
+        "breusch_pagan_lm": 2.7811472179938903,
+        "breusch_pagan_p": 0.24893247376446603
+      },
+      "summary_text": "                            OLS Regression Results                            \n==============================================================================\nDep. Variable:          total_revenue   R-squared:                       0.968\nModel:                            OLS   Adj. R-squared:                  0.966\nMethod:                 Least Squares   F-statistic:                     441.3\nDate:                Sun, 06 Dec 2026   Prob (F-statistic):           1.94e-22\nTime:                        13:57:30   Log-Likelihood:                -281.22\nNo. Observations:                  32   AIC:                             568.4\nDf Residuals:                      29   BIC:                             572.8\nDf Model:                           2                                         \nCovariance Type:            nonrobust                                         \n=====================================================================================\n                        coef    std err          t      P>|t|      [0.025      0.975]\n-------------------------------------------------------------------------------------\nconst             -2.425e+04   2828.704     -8.573      0.000      -3e+04   -1.85e+04\ntotal_quantity       16.7885      0.565     29.699      0.000      15.632      17.945\navg_selling_price  1422.8646    144.668      9.835      0.000    1126.986    1718.743\n==============================================================================\nOmnibus:                       32.025   Durbin-Watson:                   1.740\nProb(Omnibus):                  0.000   Jarque-Bera (JB):               68.498\nSkew:                          -2.367   Prob(JB):                     1.34e-15\nKurtosis:                       8.382   Cond. No.                     1.58e+04\n==============================================================================\n\nNotes:\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\n[2] The condition number is large, 1.58e+04. This might indicate that there are\nstrong multicollinearity or other numerical problems.",
+      "interpretation": "After controlling for average price, R-squared rises to 96.8% (adj. 96.6%) vs 86.2% with quantity alone: price differences between products explain the part of revenue that quantity alone misses."
+    },
+    "unit": "product level (one row per pizza type)"
+  },
+  "sklearn_results": {
+    "features_used": [
+      "total_quantity",
+      "total_revenue",
+      "avg_selling_price"
+    ],
+    "scaling": "StandardScaler (zero mean, unit variance)",
+    "k_selection": [
+      {
+        "k": 2,
+        "inertia": 49.769858066472466,
+        "silhouette": 0.4497233402215001
+      },
+      {
+        "k": 3,
+        "inertia": 36.69068454015424,
+        "silhouette": 0.4679640695111399
+      },
+      {
+        "k": 4,
+        "inertia": 24.125539675825614,
+        "silhouette": 0.488529111518582
+      },
+      {
+        "k": 5,
+        "inertia": 14.072043710989329,
+        "silhouette": 0.4882223687568433
+      },
+      {
+        "k": 6,
+        "inertia": 10.36221484722455,
+        "silhouette": 0.5118588296033937
+      },
+      {
+        "k": 7,
+        "inertia": 7.486594191337961,
+        "silhouette": 0.5387102919296711
+      },
+      {
+        "k": 8,
+        "inertia": 5.4340076761672975,
+        "silhouette": 0.5292088997476264
+      }
+    ],
+    "chosen_k": 7,
+    "metrics": {
+      "silhouette_score": 0.5387102919296711,
+      "davies_bouldin_index": 0.5183863428596651,
+      "calinski_harabasz_score": 49.26216756383065,
+      "inertia": 7.486594191337961
+    },
+    "cluster_profiles": [
+      {
+        "cluster_id": 1,
+        "products": 4,
+        "mean_quantity": 2406.5,
+        "mean_revenue": 41448.0625,
+        "mean_price": 17.235416504984027,
+        "product_names": [
+          "The Thai Chicken Pizza",
+          "The Barbecue Chicken Pizza",
+          "The California Chicken Pizza",
+          "The Classic Deluxe Pizza"
+        ]
+      },
+      {
+        "cluster_id": 2,
+        "products": 5,
+        "mean_quantity": 1913.0,
+        "mean_revenue": 33243.990000000005,
+        "mean_price": 17.38119917087591,
+        "product_names": [
+          "The Spicy Italian Pizza",
+          "The Southwest Chicken Pizza",
+          "The Italian Supreme Pizza",
+          "The Four Cheese Pizza",
+          "The Sicilian Pizza"
+        ]
+      },
+      {
+        "cluster_id": 3,
+        "products": 3,
+        "mean_quantity": 2251.3333333333335,
+        "mean_revenue": 28467.666666666668,
+        "mean_price": 12.599627768796145,
+        "product_names": [
+          "The Hawaiian Pizza",
+          "The Pepperoni Pizza",
+          "The Big Meat Pizza"
+        ]
+      },
+      {
+        "cluster_id": 4,
+        "products": 9,
+        "mean_quantity": 1454.4444444444443,
+        "mean_revenue": 25316.733333333334,
+        "mean_price": 17.423796893869863,
+        "product_names": [
+          "The Greek Pizza",
+          "The Mexicana Pizza",
+          "The Five Cheese Pizza",
+          "The Pepper Salami Pizza",
+          "The Italian Capocollo Pizza",
+          "The Vegetables + Vegetables Pizza",
+          "The Prosciutto and Arugula Pizza",
+          "The Napolitana Pizza",
+          "The Spinach and Feta Pizza"
+        ]
+      },
+      {
+        "cluster_id": 5,
+        "products": 2,
+        "mean_quantity": 1178.0,
+        "mean_revenue": 16395.125,
+        "mean_price": 13.928415397037323,
+        "product_names": [
+          "The Pepperoni, Mushroom, and Peppers Pizza",
+          "The Green Garden Pizza"
+        ]
+      },
+      {
+        "cluster_id": 6,
+        "products": 8,
+        "mean_quantity": 961.625,
+        "mean_revenue": 16026.9375,
+        "mean_price": 16.665205900820727,
+        "product_names": [
+          "The Chicken Alfredo Pizza",
+          "The Chicken Pesto Pizza",
+          "The Soppressata Pizza",
+          "The Italian Vegetables Pizza",
+          "The Calabrese Pizza",
+          "The Spinach Pesto Pizza",
+          "The Mediterranean Pizza",
+          "The Spinach Supreme Pizza"
+        ]
+      },
+      {
+        "cluster_id": 7,
+        "products": 1,
+        "mean_quantity": 490.0,
+        "mean_revenue": 11588.5,
+        "mean_price": 23.65,
+        "product_names": [
+          "The Brie Carre Pizza"
+        ]
+      }
+    ],
+    "cluster_assignments": [
+      {
+        "name": "The Thai Chicken Pizza",
+        "cluster_id": 1,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Barbecue Chicken Pizza",
+        "cluster_id": 1,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The California Chicken Pizza",
+        "cluster_id": 1,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Classic Deluxe Pizza",
+        "cluster_id": 1,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Spicy Italian Pizza",
+        "cluster_id": 2,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Southwest Chicken Pizza",
+        "cluster_id": 2,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Italian Supreme Pizza",
+        "cluster_id": 2,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Hawaiian Pizza",
+        "cluster_id": 3,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Four Cheese Pizza",
+        "cluster_id": 2,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Sicilian Pizza",
+        "cluster_id": 2,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Pepperoni Pizza",
+        "cluster_id": 3,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Greek Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 3
+      },
+      {
+        "name": "The Mexicana Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 1
+      },
+      {
+        "name": "The Five Cheese Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 3
+      },
+      {
+        "name": "The Pepper Salami Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 3
+      },
+      {
+        "name": "The Italian Capocollo Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 3
+      },
+      {
+        "name": "The Vegetables + Vegetables Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 2
+      },
+      {
+        "name": "The Prosciutto and Arugula Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 2
+      },
+      {
+        "name": "The Napolitana Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 2
+      },
+      {
+        "name": "The Spinach and Feta Pizza",
+        "cluster_id": 4,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Big Meat Pizza",
+        "cluster_id": 3,
+        "quadrant_id": 2
+      },
+      {
+        "name": "The Pepperoni, Mushroom, and Peppers Pizza",
+        "cluster_id": 5,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Chicken Alfredo Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Chicken Pesto Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Soppressata Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Italian Vegetables Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Calabrese Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Spinach Pesto Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Mediterranean Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Spinach Supreme Pizza",
+        "cluster_id": 6,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Green Garden Pizza",
+        "cluster_id": 5,
+        "quadrant_id": 4
+      },
+      {
+        "name": "The Brie Carre Pizza",
+        "cluster_id": 7,
+        "quadrant_id": 4
+      }
+    ],
+    "cluster_vs_quadrant_crosstab": [
+      {
+        "1": 4,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      {
+        "1": 5,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      {
+        "1": 2,
+        "2": 1,
+        "3": 0,
+        "4": 0
+      },
+      {
+        "1": 1,
+        "2": 3,
+        "3": 4,
+        "4": 1
+      },
+      {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 2
+      },
+      {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 8
+      },
+      {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1
+      }
+    ],
+    "adjusted_rand_index_vs_quadrants": 0.3416126709863211,
+    "difference_from_quadrants": "Quadrants are a fixed, rule-based split on two variables (quantity and revenue) at their medians, so they always give ~50/50 splits and ignore how far a product is from the threshold. KMeans is data-driven: it uses three standardised features (including price), chooses the number of groups itself and can produce uneven groups, e.g. a few top sellers separated from the rest. Use quadrants for simple business labels and clusters to see natural groupings; a low adjusted Rand index means the two views disagree on many products."
+  },
+  "scipy_results": {
+    "correlations": [
+      {
+        "variables": "total_quantity vs total_revenue (products)",
+        "n": 32,
+        "pearson_r": 0.9284849756295158,
+        "pearson_p_value": 1.923281534746454e-14,
+        "spearman_rho": 0.8990926625608289,
+        "spearman_p_value": 2.7531281599479763e-12,
+        "interpretation": "very strong positive linear relationship (Pearson); Spearman rho = 0.90 for the rank (monotonic) relationship."
+      },
+      {
+        "variables": "avg_selling_price vs total_quantity (products)",
+        "n": 32,
+        "pearson_r": -0.30472642939041233,
+        "pearson_p_value": 0.08992168637567802,
+        "spearman_rho": -0.09879937719068028,
+        "spearman_p_value": 0.590593065874836,
+        "interpretation": "weak negative linear relationship (Pearson); Spearman rho = -0.10 for the rank (monotonic) relationship."
+      },
+      {
+        "variables": "avg_selling_price vs total_revenue (products)",
+        "n": 32,
+        "pearson_r": 0.027313482322385285,
+        "pearson_p_value": 0.8820361057450177,
+        "spearman_rho": 0.2697947214076246,
+        "spearman_p_value": 0.13535379741358866,
+        "interpretation": "very weak positive linear relationship (Pearson); Spearman rho = 0.27 for the rank (monotonic) relationship."
+      }
+    ],
+    "normality_tests": [
+      {
+        "variable": "product total_quantity",
+        "n": 32,
+        "shapiro_w": 0.917494655860312,
+        "shapiro_p_value": 0.0177891909011581,
+        "looks_normal_at_5pct": false
+      },
+      {
+        "variable": "product total_revenue",
+        "n": 32,
+        "shapiro_w": 0.9443796520476813,
+        "shapiro_p_value": 0.09972449073479944,
+        "looks_normal_at_5pct": true
+      }
+    ],
+    "weekday_vs_weekend_daily_revenue": {
+      "question": "Is average daily revenue different on weekends vs weekdays?",
+      "n_weekdays": 254,
+      "n_weekend_days": 104,
+      "mean_weekday_revenue": 2344.386417322835,
+      "mean_weekend_revenue": 2138.325961538462,
+      "median_weekday_revenue": 2283.475,
+      "median_weekend_revenue": 2130.75,
+      "normality": [
+        {
+          "variable": "weekday daily revenue",
+          "n": 254,
+          "shapiro_w": 0.8818445551107117,
+          "shapiro_p_value": 3.789457054295443e-13,
+          "looks_normal_at_5pct": false
+        },
+        {
+          "variable": "weekend daily revenue",
+          "n": 104,
+          "shapiro_w": 0.9595299476670162,
+          "shapiro_p_value": 0.0029362294023782477,
+          "looks_normal_at_5pct": false
+        }
+      ],
+      "welch_t_test": {
+        "statistic": 4.5140975430418075,
+        "p_value": 1.0979340440633776e-05
+      },
+      "mann_whitney_u": {
+        "statistic": 17119.0,
+        "p_value": 1.0881058918301808e-05
+      },
+      "primary_test_used": "mann_whitney_u",
+      "primary_test_reason": "at least one group is not normal",
+      "significant_at_5pct": true
+    },
+    "revenue_by_category_kruskal_wallis": {
+      "question": "Do pizza categories differ in product revenue?",
+      "groups": {
+        "Chicken": 6,
+        "Classic": 8,
+        "Supreme": 9,
+        "Veggie": 9
+      },
+      "kruskal_h": 5.945233585858574,
+      "p_value": 0.11430534495507826,
+      "significant_at_5pct": false,
+      "caution": "small groups -> low statistical power"
+    },
+    "category_vs_size_chi_square": {
+      "question": "Is pizza size associated with category (order lines)?",
+      "chi2": 3347.833491436231,
+      "p_value": 0.0,
+      "dof": 12,
+      "cramers_v": 0.15150041421362057,
+      "min_expected_count": 6.228301110654052,
+      "assumption_ok": true,
+      "significant_at_5pct": true
+    }
+  }
+}
