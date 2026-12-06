@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pizza Sales Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1>🍕 Pizza Sales Analytics</h1>
+    <p id="meta" class="meta">Loading data.json …</p>
+  </div>
+  <div class="controls">
+    <div class="seg" id="metricToggle" role="group" aria-label="Metric">
+      <button data-m="total_revenue" class="on">Revenue</button>
+      <button data-m="total_quantity">Quantity</button>
+    </div>
+    <button class="btn" id="animToggle" data-on="1" title="Turn chart animations on/off">✨ Animation: On</button>
+    <button class="btn" id="replay" title="Play all animations again">↻ Replay</button>
+    <label class="btn">Load data.json
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </label>
+  </div>
+</header>
+
+<div id="notice" class="notice" hidden></div>
+
+<main id="app" hidden>
+  <div class="quads">
+
+    <!-- 1. DESCRIPTIVE -->
+    <article class="quad q-desc">
+      <h2><span class="num">1</span><span class="badge">Descriptive</span><em>What happened?</em></h2>
+      <div class="panels">
+        <div class="panel wide">
+          <div class="pill">KPI Dashboard</div>
+          <p class="cap">Key numbers at a glance, in one view</p>
+          <div id="kpis" class="kpis"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Trend Lines</div>
+          <p class="cap">How the metric moves month by month</p>
+          <div id="ch-monthly" class="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Category Mix</div>
+          <p class="cap">Which pizza category sells most</p>
+          <div id="ch-category" class="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Top Sellers</div>
+          <p class="cap">Top 10 pizzas (colour = quadrant)</p>
+          <div id="ch-top" class="chart tall"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Peak Hours</div>
+          <p class="cap">When customers order</p>
+          <div id="ch-hour" class="chart"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2. DIAGNOSTIC -->
+    <article class="quad q-diag">
+      <h2><span class="num">2</span><span class="badge">Diagnostic</span><em>Why did it happen?</em></h2>
+      <div class="panels">
+        <div class="panel wide">
+          <div class="pill">Four-Quadrant View</div>
+          <p class="cap">Quantity vs revenue per pizza, split at the medians, with the OLS regression line</p>
+          <div id="ch-quadrant" class="chart xtall"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Drill-Down</div>
+          <p class="cap">Category → pizza (click a block to zoom)</p>
+          <div id="ch-tree" class="chart tall"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Correlation Matrix</div>
+          <p class="cap">Which product features move together</p>
+          <div id="ch-corr" class="chart tall"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Day-of-Week Pattern</div>
+          <p class="cap">Strong or weak days</p>
+          <div id="ch-weekday" class="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Statistical Tests</div>
+          <p class="cap">SciPy results: is the pattern real or just noise?</p>
+          <div id="stats" class="stats"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3. PREDICTIVE -->
+    <article class="quad q-pred">
+      <h2><span class="num">3</span><span class="badge">Predictive</span><em>What will happen?</em></h2>
+      <div class="panels">
+        <div class="panel wide">
+          <div class="pill">Forecasting</div>
+          <p class="cap" id="cap-forecast">Linear-trend projection with a 95% prediction range</p>
+          <div id="ch-forecast" class="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">Regression Model</div>
+          <p class="cap">Statsmodels OLS: actual vs predicted revenue per pizza</p>
+          <div id="model-card" class="model-card"></div>
+          <div id="ch-pred" class="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">ML Clusters</div>
+          <p class="cap">Scikit-learn KMeans groups of similar pizzas</p>
+          <div id="ch-cluster" class="chart"></div>
+          <div id="cluster-table"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 4. PRESCRIPTIVE -->
+    <article class="quad q-presc">
+      <h2><span class="num">4</span><span class="badge">Prescriptive</span><em>What should we do?</em></h2>
+      <div class="panels">
+        <div class="panel">
+          <div class="pill">Revenue by Quadrant</div>
+          <p class="cap">Where the money comes from</p>
+          <div id="ch-donut" class="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="pill">What-if Price Test</div>
+          <p class="cap">High-quantity / low-revenue pizzas (Q2): what if prices change?</p>
+          <div id="whatif" class="whatif"></div>
+        </div>
+        <div class="panel wide">
+          <div class="pill">Recommended Actions</div>
+          <p class="cap">Rule-based actions from the quadrant of each pizza</p>
+          <div id="actions" class="actions"></div>
+        </div>
+      </div>
+    </article>
+
+  </div>
+  <footer class="foot" id="foot"></footer>
+</main>
+
+<script src="anim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
